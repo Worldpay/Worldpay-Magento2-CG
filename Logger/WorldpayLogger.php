@@ -7,7 +7,7 @@ namespace Sapient\Worldpay\Logger;
 use DateTimeZone;
 use Monolog\Handler\HandlerInterface;
 
-class WorldpayLogger extends \Magento\Framework\Logger\Monolog
+class WorldpayLogger extends \Monolog\Logger
 {
     /**
      * @var \Magento\Framework\App\Config\ScopeConfigInterface
