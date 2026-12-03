@@ -168,6 +168,14 @@ class UpdateRecurringToken implements UpdateRecurringTokenInterface
             'msg' => ''
         ];
         try {
+            $customer = $this->customerSession->getCustomer();
+            if (!$customer || !$customer->getId()) {
+                return json_encode(['success' => false, 'msg' => 'Log in required']);
+            }
+            $ownedToken = $this->getToken($tokenId);
+            if (!$ownedToken->getId() || (int)$ownedToken->getCustomerId() !== (int)$customer->getId()) {
+                return json_encode(['success' => false, 'msg' => 'Invalid token']);
+            }
             $currenntActiveTransaction = $this->getActiveRecurringTransaction($subscriptionId);
 
             if ($currenntActiveTransaction->getSize()) {
@@ -197,7 +205,7 @@ class UpdateRecurringToken implements UpdateRecurringTokenInterface
         } catch (\Exception $e) {
             $result = [
                 'success' => false,
-                'msg' => $e->getMessage()
+                'msg' => 'Unable to update token'
             ];
         }
         return json_encode($result);

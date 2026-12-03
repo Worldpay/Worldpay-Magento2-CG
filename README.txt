@@ -11,7 +11,7 @@ Worldpay Plugin version: 2.4.10-alpha11026
 2. PHP 8.4 & 8.5 compatibility
 3. Added Ravelin Integration for Fraud Prevention
 4. Added Support for Mastercard TLID
-5 . Added Support for eDCC
+5. Added Support for eDCC
 
 For Magento 2.4.9
 

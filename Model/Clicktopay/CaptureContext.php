@@ -151,7 +151,8 @@ class CaptureContext implements CaptureContextInterface
         try{
             $this->jwtValidator->validate($jwtParts);
         } catch (Exception $e) {
-            return json_encode(['error' => 'JWT validation failed: ' . $e->getMessage()]);
+            $this->wplogger->error(self::LOG_PREFIX . ' JWT validation failed: ' . $e->getMessage());
+            return json_encode(['error' => 'JWT validation failed']);
         }
 
         $payload = json_decode(base64_decode(strtr($jwtParts[1], '-_', '+/')), true);
