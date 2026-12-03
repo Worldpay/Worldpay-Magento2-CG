@@ -1,4 +1,5 @@
 <?php /** @var \Magento\Framework\Escaper $escaper */ ?>
+<?php /** @var \Magento\Framework\View\Helper\SecureHtmlRenderer $secureRenderer */ ?>
 <?php /** @var \Sapient\Worldpay\Block\Savedcard $block */ ?>
 
 <?php  $_savecards = $block->getSavedCard(); ?>
@@ -25,7 +26,7 @@
                     <th scope="col" class="col card_expiry_year">
                         <?= /* @noEscape */ $block->getMyAccountLabels('AC5')
                             ?: $escaper->escapeHtml(__('Card Expiry Year'))?></th>
-                    <th scope="col" class="col actions">&nbsp;</th>
+                    <th scope="col" colspan="2" class="col actions">&nbsp;</th>
                 </tr>
             </thead>
             <tbody>
@@ -54,7 +55,7 @@
                         <td data-th="<?= /* @noEscape */ $block->getMyAccountLabels('AC21')
                             ?: $escaper->escapeHtml(__('Actions')) ?>" class="col actions">
                             <?php if ($_savecard->getTokenCode() != '') { ?>
-                            <a href="<?= /* @noEscape */ $block->getEditUrl($_savecard) ?>" class="action edit">
+                            <a href="<?= /* @noEscape */ $block->getEditUrl($_savecard) ?>" class="action view">
                                 <span>
                                     <?= /* @noEscape */ $block->getMyAccountLabels('AC6')
                                         ?: $escaper->escapeHtml(__('Update')) ?>
@@ -76,23 +77,28 @@
                 <?php endforeach; ?>
             </tbody>
         </table>
-        <script>
+        <?php
+        $title = /* @noEscape */ $block->getMyAccountLabels('AC11') ?: $escaper->escapeHtml(__('Delete'));
+        $content = $escaper->escapeHtml(__('Are you sure you want to delete the card? <br>' .
+            'Once the card is deleted, subscriptions associated with it will be cancelled'));
+
+        $scriptString = <<<script
             require([
                 'jquery',
+                'mage/cookies',
                 'Magento_Ui/js/modal/confirm'
-            ], function($, confirm) {
+            ], function($, cookies, confirm) {
                 $(".action.delete").on("click", function(event) {
+                    var deleteUrl = $(event.currentTarget).data('delete-url');
                     confirm({
-                        title: "<?= /* @noEscape */ $block->getMyAccountLabels('AC11')
-                            ?: $escaper->escapeHtml(__('Delete'))?>",
-                        content: getMyAccountExceptions('IAVMA2')
-                            || '<?= $escaper->escapeHtml(
-                                    __("Are you sure you want to delete the card? <br>".
-                                        "Once the card is deleted, subscriptions associated with it will be cancelled")
-                                ) ?>',
+                        title: "$title",
+                        content: getMyAccountExceptions('IAVMA2') || "$content",
                         actions: {
                             confirm: function() {
-                                window.location.href = $(event.currentTarget).data('delete-url');
+                                var form = $('<form method="post"></form>').attr('action', deleteUrl);
+                                $('<input type="hidden" name="form_key">')
+                                    .val($.mage.cookies.get('form_key')).appendTo(form);
+                                form.appendTo('body').submit();
                             }
                         }
                     });
@@ -111,7 +117,9 @@
                     }
                 }
             }
-        </script>
+        script;
+        ?>
+        <?= /* @noEscape */ $secureRenderer->renderTag('script', [], $scriptString, false) ?>
     </div>
 <?php else: ?>
     <div class="message info empty">
@@ -131,15 +139,19 @@
         </button>
     </div>
 </div>
-<script type="text/x-magento-init">
+<?php
+$cartLocation = $escaper->escapeJs($escaper->escapeUrl($block->getAddNewCardLabel()));
+$isBilling = $escaper->escapeJs($escaper->escapeUrl($block->ifBillingAddressPresent()));
+$scriptString = <<<script
     {
         ".page-main": {
             "newcard": {
                 "addCard": "button#add-card",
-                "addCardLocation": "<?= $escaper->escapeJs($escaper->escapeUrl($block->getAddNewCardLabel())) ?>",
-                "isBilling": "<?= $escaper->escapeJs($escaper->escapeUrl($block->ifBillingAddressPresent())) ?>"
+                "addCardLocation": "$cartLocation",
+                "isBilling": "$isBilling"
             }
         }
     }
-</script>
-
+script;
+?>
+<?= /* @noEscape */ $secureRenderer->renderTag('script', ['type' => 'text/x-magento-init'], $scriptString, false) ?>

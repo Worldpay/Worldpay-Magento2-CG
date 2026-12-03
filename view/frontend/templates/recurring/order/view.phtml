@@ -139,19 +139,26 @@
             <?php endforeach;  ?>
             </tbody>
         </table>
-        <script>
+        <?php
+        $textCancelSubscriptionOrder = __('Cancel Subscription Order');
+        $scriptString = <<<script
             require([
                 'jquery',
+                'mage/cookies',
                 'Magento_Ui/js/modal/confirm'
-            ], function($, confirm) {
+            ], function($, cookies, confirm) {
 
                 $('.action.cancel').on("click", function(event) {
+                    var cancelUrl = $(event.currentTarget).data('cancel-url');
                     confirm({
-                        title: $t('Cancel Subscription Order'),
+                        title: '$textCancelSubscriptionOrder',
                         content: getMyAccountExceptions('MCAM12'),
                         actions: {
                             confirm: function() {
-                                window.location.href = $(event.currentTarget).data('cancel-url');
+                                var form = $('<form method="post"></form>').attr('action', cancelUrl);
+                                $('<input type="hidden" name="form_key">')
+                                    .val($.mage.cookies.get('form_key')).appendTo(form);
+                                form.appendTo('body').submit();
                             }
                         }
                     });
@@ -170,7 +177,9 @@
                     }
                 }
             }
-        </script>
+        script;
+        ?>
+        <?= /* @noEscape */ $secureRenderer->renderTag('script', [], $scriptString, false) ?>
     </div>
     <?php if ($paginationHtml = $block->getPaginationHtml()): ?>
         <div class="susbcriptions-toolbar toolbar bottom">

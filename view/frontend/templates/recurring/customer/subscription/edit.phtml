@@ -90,29 +90,39 @@
         <?php endif; ?>
     </fieldset>
 </form>
-<script type="text/x-magento-init">
+<?php
+$optionalRegionAllowed = /* @noEscape */($block->getConfig('general/region/display_all') ? 'true' : 'false');
+$regionJson = /* @noEscape */ $block->getRegionJson();
+$defaultRegion = /* @noEscape */ $block->getSubscription()->getBillingAddress()->getRegionId();
+$countriesWithOptionalZip = /* @noEscape */ $block->getCountriesWithOptionalZip(true);
+$scriptString = <<<script
     {
         "#worldpay-subscription-edit": {
             "validation": {}
         },
         "#country": {
             "regionUpdater": {
-                "optionalRegionAllowed": <?= /* @noEscape */($block->getConfig('general/region/display_all')
-                        ? 'true' : 'false'); ?>,
+                "optionalRegionAllowed": $optionalRegionAllowed,
                 "regionListId": "#region_id",
                 "regionInputId": "#region",
                 "postcodeId": "#zip",
                 "form": "#worldpay-subscription-edit",
-                "regionJson": <?= /* @noEscape */ $block->getRegionJson() ?>,
-                "defaultRegion": "<?= /* @noEscape */ $block->getSubscription()->getBillingAddress()->getRegionId() ?>",
-                "countriesWithOptionalZip": <?= /* @noEscape */ $block->getCountriesWithOptionalZip(true) ?>
+                "regionJson": $regionJson,
+                "defaultRegion": "$defaultRegion",
+                "countriesWithOptionalZip": $countriesWithOptionalZip
             }
         }
     }
-</script>
-<script>
+script;
+?>
+<?= /* @noEscape */ $secureRenderer->renderTag('script', ['type' => 'text/x-magento-init'], $scriptString, false) ?>
+<?php
+$subscriptionId = $escaper->escapeHtml(__($block->getSubscription()->getSubscriptionId()));
+$nextOrder = $escaper->escapeHtml(__($block->getNextOrderDate()));
+$scriptString = <<<script
     require(['jquery',
         'mage/url',
+        'mage/cookies',
         'prototype'
     ], function ($, urlBuilder) {
         $('#skiporder').on("click", function(event) {
@@ -121,8 +131,9 @@
                 type: 'POST',
                 dataType: 'json',
                 data: {
-                    subscriptionId: <?= $escaper->escapeHtml(__($block->getSubscription()->getSubscriptionId())) ?>,
-                    nextOrder: '<?= $escaper->escapeHtml(__($block->getNextOrderDate())) ?>',
+                    form_key: $.mage.cookies.get('form_key'),
+                    subscriptionId: $subscriptionId,
+                    nextOrder: '$nextOrder',
                 },
                 /** Show loader before send */
                     beforeSend: function() {
@@ -141,4 +152,6 @@
             });
         });
     });
-</script>
+script;
+?>
+<?= /* @noEscape */ $secureRenderer->renderTag('script', [], $scriptString, false) ?>

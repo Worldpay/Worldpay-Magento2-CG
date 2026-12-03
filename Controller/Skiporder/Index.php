@@ -10,8 +10,9 @@ use Magento\Framework\Controller\ResultFactory;
 use Sapient\Worldpay\Model\ResourceModel\SkipSubscriptionOrder\CollectionFactory;
 use Sapient\Worldpay\Model\SkipSubscriptionOrderFactory;
 use Sapient\Worldpay\Model\SkipSubscriptionOrderRepository;
+use Magento\Framework\App\Action\HttpPostActionInterface;
 
-class Index extends \Magento\Framework\App\Action\Action
+class Index extends \Magento\Framework\App\Action\Action implements HttpPostActionInterface
 {
     /**
      * @var \Magento\Customer\Model\Session

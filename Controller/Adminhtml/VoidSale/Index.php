@@ -15,6 +15,7 @@ use Sapient\Worldpay\Helper\GeneralException;
  */
 class Index extends \Magento\Backend\App\Action
 {
+    public const ADMIN_RESOURCE = 'Magento_Sales::cancel';
     /**
      * @var $pageFactory
      */

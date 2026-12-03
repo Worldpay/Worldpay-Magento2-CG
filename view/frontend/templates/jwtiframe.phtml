@@ -2,26 +2,40 @@
 
 /**
  * @var \Sapient\Worldpay\Block\Jwt $block
+ * @var \Magento\Framework\Escaper $escaper
  */
 $params = $block->getRequest()->getParams();
 $ccNumber = '';
-if ($params) {
-    $ccNumber = str_replace(' ', '+', $params['instrument']);
+if ($params && isset($params['instrument'])) {
+    $ccNumber = str_replace(' ', '+', (string)$params['instrument']);
 }
 $ddcUrl = $block->getDdcUrl();
 $decoder = $block->getDecoder();
+
+// Decode the instrument and strictly validate it is a numeric BIN (card number
+// prefix) of a sane length before ever rendering it into the page. Any
+// non-numeric or oversized value is treated as invalid and rendered as an
+// empty string, closing off the reflected XSS vector previously present here.
+$decodedBin = '';
+if ($ccNumber !== '') {
+    $decodedCandidate = (string)$decoder->decode($ccNumber);
+    if (preg_match('/^\d{1,19}$/', $decodedCandidate)) {
+        $decodedBin = $decodedCandidate;
+    }
+}
 ?>
 
-<form method="post" action="<?= /* @noEscape */ $ddcUrl;?>" id="collectionForm" name="collectionForm"> 
-    <input type="hidden" name="Bin" id="first_bin" value="<?= /* @noEscape */ $decoder->decode($ccNumber); ?>" />
-    <input type="hidden" name="JWT" id="first_jwt" value="<?= /* @noEscape */ $block->getJwtToken(); ?>" />
+<form method="post" action="<?= $escaper->escapeHtmlAttr($ddcUrl);?>" id="collectionForm" name="collectionForm">
+    <input type="hidden" name="Bin" id="first_bin" value="<?= $escaper->escapeHtmlAttr($decodedBin); ?>" />
+    <input type="hidden" name="JWT" id="first_jwt" value="<?= $escaper->escapeHtmlAttr($block->getJwtToken()); ?>" />
 </form>
-
-<script language="Javascript">    
+<?php $scriptString = <<<script
     window.onload = function()
     {
       // Auto submit form on page load
       document.getElementById("collectionForm").submit();
     }
 
-</script>
+script;
+?>
+<?= /* @noEscape */ $secureRenderer->renderTag('script', ['language' => 'Javascript'], $scriptString, false) ?>

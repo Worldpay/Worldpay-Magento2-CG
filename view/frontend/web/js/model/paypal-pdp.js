@@ -10,6 +10,7 @@ define(
     [
         'jquery',
         'ko',
+        'mage/cookies'
     ], function ($, ko) {
         'use strict';
 
@@ -130,7 +131,16 @@ define(
                                         });
                                 },
 
-                                onCancel: () => window.location.href = BASE_URL + 'worldpay/redirectresult/cancel',
+                                onCancel: () => {
+                                    const formKey = $.mage.cookies.get('form_key');
+                                    const goToCart = () => window.location.href = BASE_URL + 'checkout/cart';
+                                    return fetch(BASE_URL + 'worldpay/redirectresult/storecancel', {
+                                        method: 'POST',
+                                        credentials: 'same-origin',
+                                        headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+                                        body: 'form_key=' + encodeURIComponent(formKey)
+                                    }).then(goToCart, goToCart);
+                                },
 
                                 onError: err => window.location.href = BASE_URL + 'worldpay/redirectresult/error'
                             }).render('#paypal-button-real');
@@ -140,4 +150,3 @@ define(
             }
         };
     });
-

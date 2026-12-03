@@ -47,7 +47,8 @@ class TransientToken implements TransientTokenInterface
         try {
             $this->jwtValidator->validate($jwtParts);
         } catch (Exception $e) {
-            return json_encode(['error' => 'Token validation failed: ' . $e->getMessage()]);
+            $this->wplogger->error(self::LOG_PREFIX . ' Token validation failed: ' . $e->getMessage());
+            return json_encode(['error' => 'Token validation failed']);
         }
 
         $payload = json_decode(base64_decode(strtr($jwtParts[1], '-_', '+/')), true);

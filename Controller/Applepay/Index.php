@@ -7,13 +7,21 @@ namespace Sapient\Worldpay\Controller\Applepay;
 
 use Magento\Framework\View\Result\PageFactory;
 use Magento\Framework\App\Action\Context;
+use Magento\Framework\App\CsrfAwareActionInterface;
 use Magento\Framework\Controller\Result\JsonFactory;
 use Exception;
 use Laminas\Uri\UriFactory;
 use Magento\Framework\Controller\ResultFactory;
+use Sapient\Worldpay\Controller\WorldpayCsrfExemptTrait;
 
-class Index extends \Magento\Framework\App\Action\Action
+/**
+ * This action is POSTed to by the Apple Pay JS session validation flow running
+ * in the shopper's browser against Apple's servers; it cannot carry a Magento
+ * form_key, so CSRF validation is explicitly skipped for this action only.
+ */
+class Index extends \Magento\Framework\App\Action\Action implements CsrfAwareActionInterface
 {
+    use WorldpayCsrfExemptTrait;
     public const APPLEPAY_MS_CONFIG_PATH = "worldpay/multishipping/ms_wallets_config/ms_samsung_pay_wallets_config/";
     /**
      * @var fileDriver

@@ -300,7 +300,7 @@ class Service
                 'primeRoutingData' => $this->getPrimeRoutingDetails($paymentDetails, $quote),
                 'orderLineItems' => $orderLineItems,
                 'isMultishippingOrder' => $isMultiShippingOrder,
-                'browserFields'=> $browserFields,
+                'browserFields' => $browserFields,
                 'telephoneNumber' => $telephoneNumber
             ];
     }
@@ -1360,7 +1360,7 @@ class Service
      */
     private function _getClientIPAddress()
     {
-        $REMOTE_ADDR = filter_input(INPUT_SERVER, 'REMOTE_ADDR', FILTER_VALIDATE_IP);
+        $REMOTE_ADDR = (string) filter_input(INPUT_SERVER, 'REMOTE_ADDR', FILTER_VALIDATE_IP);
         $remoteAddresses = explode(',', $REMOTE_ADDR);
         return trim($remoteAddresses[0]);
     }

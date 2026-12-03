@@ -438,9 +438,9 @@ class PayByLinkService extends \Magento\Framework\DataObject
         $orderKey = $orderParams['OrderKey'] ?? '';
 
         $params = [
-            'successURL' => $this->_encodeUrl('worldpay/paybylink/success') . '?orderKey=' . $orderKey,
-            'cancelURL' => $this->_encodeUrl('worldpay/paybylink/cancel') . '?orderKey=' . $orderKey,
-            'failureURL' => $this->_encodeUrl('worldpay/paybylink/failure') . '?orderKey=' . $orderKey
+            'successURL' => $this->_buildOutcomeUrl('worldpay/paybylink/success', $orderKey),
+            'cancelURL' => $this->_buildOutcomeUrl('worldpay/paybylink/cancel', $orderKey),
+            'failureURL' => $this->_buildOutcomeUrl('worldpay/paybylink/failure', $orderKey)
         ];
 
         return $redirectUrl . $separator . http_build_query($params);
@@ -465,6 +465,22 @@ class PayByLinkService extends \Magento\Framework\DataObject
         ];
 
         return $redirectUrl . $separator . http_build_query($params);
+    }
+
+    /**
+     * Build an unencoded outcome URL (encoded once later by http_build_query)
+     *
+     * @param string $path
+     * @param string $orderKey
+     * @return string
+     */
+    private function _buildOutcomeUrl($path, $orderKey)
+    {
+        $urlParams = ['_type' => 'direct_link', '_secure' => true];
+        if ($orderKey !== '') {
+            $urlParams['_query'] = ['orderKey' => $orderKey];
+        }
+        return $this->_urlBuilder->getUrl($path, $urlParams);
     }
 
     /**
