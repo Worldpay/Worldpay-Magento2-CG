@@ -51,7 +51,7 @@ class SkipSubscriptionOrderRepository implements SkipSubscriptionOrderRepository
      * @var \Sapient\Worldpay\Model\ResourceModel\SubscriptionOrder
      */
     private $subscriptionOrderCollection;
-  
+
     /**
      * @var \Sapient\Worldpay\Model\Recurring\Subscription\TransactionsFactory
      */
@@ -154,38 +154,63 @@ class SkipSubscriptionOrderRepository implements SkipSubscriptionOrderRepository
      */
     public function updateSkipHistory($params)
     {
-        
-        $subscriptionId = $params['subscriptionId'];
-        $recurringDate  = date('Y-m-d', strtotime($params['nextOrder']));
+        $subscriptionId = isset($params['subscriptionId']) ? (int)$params['subscriptionId'] : 0;
+        $nextOrderTimestamp = isset($params['nextOrder']) && is_string($params['nextOrder'])
+            ? strtotime($params['nextOrder']) : false;
+        if (!$subscriptionId || !$nextOrderTimestamp) {
+            return false;
+        }
+        $recurringDate  = date('Y-m-d', $nextOrderTimestamp);
         $customer = $this->customerSession->getCustomer();
         $customerId = $customer->getId();
         $customerName = $customer->getName();
+        if (!$customerId) {
+            return false;
+        }
         $subscriptionOrderData = $this->getsubscriptionOrderCollection(
             $subscriptionId,
             $customerId,
             $recurringDate
         );
         $recurringId = $subscriptionOrderData->getId();
-        $newrecucceringDate = $this->updateSkipOrderDate($recurringId, $recurringDate);
-        $skipOrderHistory = $this->skipOrderFactory->create();
+        if (!$recurringId) {
+            return false;
+        }
+        $connection = $this->transactionFactory->create()->getResource()->getConnection();
+        $connection->beginTransaction();
+        try {
+            $newrecucceringDate = $this->updateSkipOrderDate($recurringId, $recurringDate);
+            if (empty($newrecucceringDate)) {
+                $connection->rollBack();
+                $this->wplogger->error('Skip order failed: recurring date was not updated.');
+                return false;
+            }
+            $skipOrderHistory = $this->skipOrderFactory->create();
+            $skipOrderHistory->setSubscriptionId($subscriptionId);
+            $skipOrderHistory->setCustomerId($customerId);
+            $skipOrderHistory->setNewRecurringDate($newrecucceringDate);
+            $skipOrderHistory->setOldRecurringDate($recurringDate);
+            $skipOrderHistory->save();
+            $connection->commit();
+        } catch (\Throwable $e) {
+            $connection->rollBack();
+            $this->wplogger->error('Skip order failed: ' . $e->getMessage());
+            return false;
+        }
+
+        // Schedule and history are committed; an email failure must not report the skip as failed.
         try {
             $orderId = $subscriptionOrderData->getOriginalOrderId();
             $skipOrderParams['orderId'] = $subscriptionOrderData->getOriginalOrderIncrementId();
             $skipOrderParams['customerName'] = $customerName;
             $skipOrderParams['recurring_date'] = $recurringDate;
             $skipOrderParams['order_data']   = $this->recurringhelper->getOrderDetails($orderId);
-            $skipOrderHistory->setSubscriptionId($subscriptionId);
-            $skipOrderHistory->setCustomerId($customerId);
-            $skipOrderHistory->setNewRecurringDate($newrecucceringDate);
-            $skipOrderHistory->setOldRecurringDate($recurringDate);
-            $skipOrderHistory->save();
             $this->skipOrderEmail->sendSkipOrderEmail($skipOrderParams);
-
-            $this->wplogger->info(__('Skipped and next order date is: '). $newrecucceringDate);
-            return true;
-        } catch (Exception $e) {
-            return $e->getMessage();
+        } catch (\Exception $e) {
+            $this->wplogger->error('Skip order confirmation email failed: ' . $e->getMessage());
         }
+        $this->wplogger->info(__('Skipped and next order date is: '). $newrecucceringDate);
+        return true;
     }
 
     /**
@@ -199,14 +224,13 @@ class SkipSubscriptionOrderRepository implements SkipSubscriptionOrderRepository
      */
     public function getsubscriptionOrderCollection($subscriptionId, $customerId, $recurringDate)
     {
-        if ($this->subscriptionOrderCollection === null) {
-            $this->subscriptionOrderCollection = $this->subscriptionCollectionFactory->create();
-            $this->subscriptionOrderCollection
-                    ->addFieldToFilter("subscription_id", ['eq' => $subscriptionId])
-                    ->addFieldToFilter("customer_id", ['eq' => $customerId])
-                    ->addFieldToFilter('status', ['eq' => 'active']);
-        }
-        return $this->subscriptionOrderCollection->getFirstItem();
+        $collection = $this->subscriptionCollectionFactory->create();
+        $collection
+            ->addFieldToFilter("subscription_id", ['eq' => $subscriptionId])
+            ->addFieldToFilter("customer_id", ['eq' => $customerId])
+            ->addFieldToFilter('status', ['eq' => 'active'])
+            ->addFieldToFilter('recurring_date', ['eq' => $recurringDate]);
+        return $collection->getFirstItem();
     }
 
     /**
@@ -228,7 +252,7 @@ class SkipSubscriptionOrderRepository implements SkipSubscriptionOrderRepository
             $tmonthsdate = strtotime(date("Y-m-d", strtotime($date)) . " +3 month");
             $sixmonthsdate = strtotime(date("Y-m-d", strtotime($date)) . " +6 month");
             $yeardate = strtotime(date("Y-m-d", strtotime($date)) . " +12 month");
-            
+
             $plan = $this->planFactory->create()->loadById($transactionDetails->getPlanId());
             $planInterval = $plan->getInterval();
 
@@ -242,22 +266,42 @@ class SkipSubscriptionOrderRepository implements SkipSubscriptionOrderRepository
                 $recurringDate = date('Y-m-d', $sixmonthsdate);
             } elseif ($planInterval == 'ANNUAL') {
                 $recurringDate = date('Y-m-d', $yeardate);
+            } else {
+                $this->wplogger->error('Skip order failed: unknown plan interval: ' . (string)$planInterval);
+                return null;
             }
             try {
+                $resource = $transactionDetails->getResource();
+                $connection = $resource->getConnection();
+                $where = [
+                    'entity_id = ?' => $id,
+                    'status = ?' => 'active',
+                    'recurring_date = ?' => $oldRecurringDate
+                ];
                 if (strtotime($recurringDate) > strtotime($recurringEndDate)) {
                     $this->wplogger->info(__('Next order date is greater then End date: '). $recurringDate);
-                    $transactionDetails->setRecurringDate($recurringEndDate);
-                    $transactionDetails->setStatus('completed');
-                    $transactionDetails->save();
-                    return $oldRecurringDate;
+                    $updated = $connection->update(
+                        $resource->getMainTable(),
+                        ['recurring_date' => $recurringEndDate, 'status' => 'completed'],
+                        $where
+                    );
+                    return $updated ? $oldRecurringDate : null;
                 }
-                $transactionDetails->setRecurringDate($recurringDate);
-                $transactionDetails->save();
+                $updated = $connection->update(
+                    $resource->getMainTable(),
+                    ['recurring_date' => $recurringDate],
+                    $where
+                );
+                if (!$updated) {
+                    $this->wplogger->info('Skip order rejected: occurrence already changed.');
+                    return null;
+                }
                 return $recurringDate;
 
-            } catch (Exception $e) {
+            } catch (\Throwable $e) {
                 $this->wplogger
                     ->info(__('Skipped order date not updated: '). $e->getMessage());
+                throw $e;
             }
         }
     }

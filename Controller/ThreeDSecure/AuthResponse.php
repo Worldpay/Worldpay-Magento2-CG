@@ -4,10 +4,19 @@
  */
 namespace Sapient\Worldpay\Controller\ThreeDSecure;
 
+use Magento\Framework\App\CsrfAwareActionInterface;
+use Sapient\Worldpay\Controller\WorldpayCsrfExemptTrait;
 use Sapient\Worldpay\Helper\CreditCardException;
 
-class AuthResponse extends \Magento\Framework\App\Action\Action
+/**
+ * This action receives the browser's PaRes POST-back after a 3D Secure (v1)
+ * authentication challenge hosted by the card issuer's ACS. The caller cannot
+ * supply a Magento form_key, so CSRF validation is explicitly skipped for
+ * this action only.
+ */
+class AuthResponse extends \Magento\Framework\App\Action\Action implements CsrfAwareActionInterface
 {
+    use WorldpayCsrfExemptTrait;
 
     /**
      * @var helper

@@ -4,10 +4,18 @@
  */
 namespace Sapient\Worldpay\Controller\ThreeDSecure;
 
+use Magento\Framework\App\CsrfAwareActionInterface;
+use Sapient\Worldpay\Controller\WorldpayCsrfExemptTrait;
 use Sapient\Worldpay\Helper\CreditCardException;
 
-class ChallengeAuthResponse extends \Magento\Framework\App\Action\Action
+/**
+ * This action receives the browser's POST-back after a 3DS2 challenge hosted
+ * by the card issuer's ACS. The caller cannot supply a Magento form_key, so
+ * CSRF validation is explicitly skipped for this action only.
+ */
+class ChallengeAuthResponse extends \Magento\Framework\App\Action\Action implements CsrfAwareActionInterface
 {
+    use WorldpayCsrfExemptTrait;
 
     /**
      * @var CreditCardException
