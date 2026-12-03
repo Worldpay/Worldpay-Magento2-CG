@@ -8,12 +8,21 @@ namespace Sapient\Worldpay\Controller\Samsungpay;
 
 use Magento\Framework\View\Result\PageFactory;
 use Magento\Framework\App\Action\Context;
+use Magento\Framework\App\CsrfAwareActionInterface;
 use Magento\Framework\Controller\Result\JsonFactory;
 use Exception;
 use Magento\Framework\Controller\ResultFactory;
+use Sapient\Worldpay\Controller\WorldpayCsrfExemptTrait;
 
-class CallBack extends \Magento\Framework\App\Action\Action
+/**
+ * This action is navigated to by a browser redirect originating from the
+ * Samsung Pay service and cannot carry a Magento form_key, so CSRF validation
+ * is explicitly skipped for this action only.
+ */
+class CallBack extends \Magento\Framework\App\Action\Action implements CsrfAwareActionInterface
 {
+    use WorldpayCsrfExemptTrait;
+
     public const SAMSUMG_CONFIG_PATH = "worldpay/multishipping/ms_wallets_config/ms_samsung_pay_wallets_config/";
     /**
      * @var $orderFactory
@@ -309,9 +318,10 @@ class CallBack extends \Magento\Framework\App\Action\Action
      */
     public function checkForMultishippingOrder()
     {
-        $this->wplogger->info(json_encode($this->_checkoutSession->getData(), true));
-        if ($this->_checkoutSession->getData('multishipping_order_code')) {
-                $orderIncrementId = current(explode('-', $this->_checkoutSession->getData('multishipping_order_code')));
+        $multishippingOrderCode = $this->_checkoutSession->getData('multishipping_order_code');
+        $this->wplogger->info('Checking multishipping order code: ' . (string)$multishippingOrderCode);
+        if ($multishippingOrderCode) {
+                $orderIncrementId = current(explode('-', $multishippingOrderCode));
                 $order = $this->orderFactory->create()->loadByIncrementId($orderIncrementId);
             return $order;
         }
@@ -324,7 +334,7 @@ class CallBack extends \Magento\Framework\App\Action\Action
 
     private function _getClientIPAddress()
     {
-        $REMOTE_ADDR = filter_input(INPUT_SERVER, 'REMOTE_ADDR', FILTER_VALIDATE_IP);
+        $REMOTE_ADDR = (string) filter_input(INPUT_SERVER, 'REMOTE_ADDR', FILTER_VALIDATE_IP);
         $remoteAddresses = explode(',', $REMOTE_ADDR);
         return trim($remoteAddresses[0]);
     }

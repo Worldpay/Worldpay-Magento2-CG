@@ -15,20 +15,21 @@ use Exception;
  */
 class Cancel extends \Magento\Backend\App\Action
 {
+    public const ADMIN_RESOURCE = 'Magento_Sales::cancel';
     /**
      * @var $pageFactory
      */
-    
+
     protected $pageFactory;
     /**
      * @var $_rawBody
      */
-    
+
     protected $_rawBody;
     /**
      * @var $_paymentUpdate
      */
-    
+
     private $_paymentUpdate;
 
     /**
@@ -92,7 +93,7 @@ class Cancel extends \Magento\Backend\App\Action
         \Sapient\Worldpay\Model\Payment\StateResponse $paymentStateResponse,
         \Sapient\Worldpay\Model\Payment\WpResponse $wpresponse
     ) {
-       
+
         parent::__construct($context);
         $this->wplogger = $wplogger;
         $this->paymentservice = $paymentservice;

@@ -4,9 +4,18 @@
  */
 namespace Sapient\Worldpay\Controller\ThreeDSecure;
 
-class ChallengeRedirectResponse extends \Magento\Framework\App\Action\Action
+use Magento\Framework\App\CsrfAwareActionInterface;
+use Sapient\Worldpay\Controller\WorldpayCsrfExemptTrait;
+
+/**
+ * This action renders the 3DS2 challenge iframe and is navigated to directly
+ * by the card issuer's ACS redirect flow; the caller cannot supply a Magento
+ * form_key, so CSRF validation is explicitly skipped for this action only.
+ */
+class ChallengeRedirectResponse extends \Magento\Framework\App\Action\Action implements CsrfAwareActionInterface
 {
-    
+    use WorldpayCsrfExemptTrait;
+
     /**
      * @var \Sapient\Worldpay\Logger\WorldpayLogger
      */

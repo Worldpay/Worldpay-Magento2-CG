@@ -77,9 +77,11 @@ class Multishipping extends \Magento\Framework\Model\AbstractModel
             $quote = $this->helper->getQuote();
             $quoteId = $quote->getId();
             $quote->getPayment()->importData($paymentMethod->getData());
-            $cc_type = $paymentMethod['additional_data']['cc_type'];
-            if ($paymentMethod['method'] == "worldpay_paybylink" &&
-                $paymentMethod['additional_data']['cc_type'] == "ALL") {
+            $cc_type = $paymentMethod['additional_data']['cc_type'] ?? null;
+            if ($cc_type === null || !$quote->getId()) {
+                throw new \Magento\Framework\Exception\LocalizedException(__('Invalid request'));
+            }
+            if ($paymentMethod['method'] == "worldpay_paybylink" && $cc_type == "ALL") {
                     $this->checkoutSession->setAuthenticationOrderId(
                         $this->checkoutSession->getData('authentication_order_id')
                     );
@@ -87,8 +89,9 @@ class Multishipping extends \Magento\Framework\Model\AbstractModel
             $response = $this->multishippingHelper->placeMultishippingOrder($quoteId, $cc_type);
             return $this->jsonHelper->jsonEncode($response);
         } catch (\Exception $e) {
+            $this->wplogger->error($e->getMessage());
             throw new \Magento\Framework\Exception\LocalizedException(
-                __($e->getMessage())
+                __('Unable to place the multishipping order')
             );
         }
     }

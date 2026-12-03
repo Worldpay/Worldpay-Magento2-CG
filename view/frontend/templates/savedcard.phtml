@@ -85,15 +85,20 @@
         $scriptString = <<<script
             require([
                 'jquery',
+                'mage/cookies',
                 'Magento_Ui/js/modal/confirm'
-            ], function($, confirm) {
+            ], function($, cookies, confirm) {
                 $(".action.delete").on("click", function(event) {
+                    var deleteUrl = $(event.currentTarget).data('delete-url');
                     confirm({
                         title: "$title",
                         content: getMyAccountExceptions('IAVMA2') || "$content",
                         actions: {
                             confirm: function() {
-                                window.location.href = $(event.currentTarget).data('delete-url');
+                                var form = $('<form method="post"></form>').attr('action', deleteUrl);
+                                $('<input type="hidden" name="form_key">')
+                                    .val($.mage.cookies.get('form_key')).appendTo(form);
+                                form.appendTo('body').submit();
                             }
                         }
                     });
@@ -150,4 +155,3 @@ $scriptString = <<<script
 script;
 ?>
 <?= /* @noEscape */ $secureRenderer->renderTag('script', ['type' => 'text/x-magento-init'], $scriptString, false) ?>
-

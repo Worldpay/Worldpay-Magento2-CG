@@ -109,7 +109,7 @@ $scriptString = <<<script
                 "form": "#worldpay-subscription-edit",
                 "regionJson": $regionJson,
                 "defaultRegion": "$defaultRegion",
-                "countriesWithOptionalZip": $countriesWithOptionalZip,
+                "countriesWithOptionalZip": $countriesWithOptionalZip
             }
         }
     }
@@ -122,6 +122,7 @@ $nextOrder = $escaper->escapeHtml(__($block->getNextOrderDate()));
 $scriptString = <<<script
     require(['jquery',
         'mage/url',
+        'mage/cookies',
         'prototype'
     ], function ($, urlBuilder) {
         $('#skiporder').on("click", function(event) {
@@ -130,6 +131,7 @@ $scriptString = <<<script
                 type: 'POST',
                 dataType: 'json',
                 data: {
+                    form_key: $.mage.cookies.get('form_key'),
                     subscriptionId: $subscriptionId,
                     nextOrder: '$nextOrder',
                 },

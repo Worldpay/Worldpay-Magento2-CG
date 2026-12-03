@@ -1,8 +1,17 @@
 <?php
 namespace Sapient\Worldpay\Controller\Cartdetails;
 
-class Chromepay extends \Magento\Framework\App\Action\Action
+use Magento\Framework\App\CsrfAwareActionInterface;
+use Sapient\Worldpay\Controller\WorldpayCsrfExemptTrait;
+
+/**
+ * This action is called via the Chrome/Google Pay payment sheet API callback
+ * flow in the shopper's browser, which cannot carry a Magento form_key, so
+ * CSRF validation is explicitly skipped for this action only.
+ */
+class Chromepay extends \Magento\Framework\App\Action\Action implements CsrfAwareActionInterface
 {
+    use WorldpayCsrfExemptTrait;
      /**
       * @var $_pageFactory
       */

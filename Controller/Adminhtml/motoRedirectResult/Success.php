@@ -14,6 +14,8 @@ use Exception;
   */
 class Success extends \Magento\Backend\App\Action
 {
+    public const ADMIN_RESOURCE = 'Magento_Sales::actions_view';
+
     /**
      * @var \Sapient\Worldpay\Logger\WorldpayLogger
      */

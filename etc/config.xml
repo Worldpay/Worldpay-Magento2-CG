@@ -8,6 +8,7 @@
                 <enable_logging>0</enable_logging>
                 <payment_method_selection>radio</payment_method_selection>
                 <order_description>WorldPay Order</order_description>
+                <enable_notification_ip_check>0</enable_notification_ip_check>
             </general_config>
             <cc_config>
                 <enabled>1</enabled>

@@ -66,7 +66,7 @@ class Service
         $storeId
     ) {
         $rawXml = $this->_paymentServiceRequest->tokenUpdate($tokenModel, $customer, $storeId);
-        $xml = simplexml_load_string($rawXml);
+        $xml = simplexml_load_string($rawXml, 'SimpleXMLElement', LIBXML_NONET);
         return new UpdateXml($xml);
     }
 
@@ -84,7 +84,7 @@ class Service
         $storeId
     ) {
         $rawXml = $this->_paymentServiceRequest->tokenDelete($tokenModel, $customer, $storeId);
-        $xml = simplexml_load_string($rawXml);
+        $xml = simplexml_load_string($rawXml, 'SimpleXMLElement', LIBXML_NONET);
         return new DeleteXml($xml);
     }
     
@@ -102,7 +102,7 @@ class Service
         $storeId
     ) {
         $rawXml = $this->_paymentServiceRequest->tokenInquiry($tokenModel, $customer, $storeId);
-        $xml = simplexml_load_string($rawXml);
+        $xml = simplexml_load_string($rawXml, 'SimpleXMLElement', LIBXML_NONET);
         return new InquiryXml($xml);
     }
 }
