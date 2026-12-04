@@ -15,11 +15,6 @@
         </arguments>
     </type>
 
-    <type name="Magento\Framework\App\Request\CsrfValidator">
-        <plugin name="csrf_validator_disable" type="Sapient\Worldpay\Plugin\CsrfValidatorDisable" />
-    </type>
-
-
     <type name="Magento\Checkout\Model\GuestPaymentInformationManagement">
         <plugin name="WorldpayPaymentMessagesGuestPaymentInformationManagement" type="Sapient\Worldpay\Plugin\GuestPaymentInformationManagement" />
     </type>

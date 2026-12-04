@@ -118,9 +118,13 @@ class HostedUrl implements HostedUrlInterface
      */
     public function getHostedUrl($quoteId, array $paymentdetails)
     {
+        $quote = null;
         try {
             if (is_numeric($quoteId)) {
-                $quoteId = $quoteId;
+                // Numeric ids are guessable: only accept the caller's own session quote.
+                if ((int)$quoteId !== (int)$this->checkoutsession->getQuote()->getId()) {
+                    throw new \Magento\Framework\Exception\LocalizedException(__('Invalid quote'));
+                }
             } else { // if we have masked quote Id
                 $quoteIdMask = $this->quoteIdMaskFactory->create()->load($quoteId, 'masked_id');
                 $quoteId = $quoteIdMask->getQuoteId();
@@ -166,7 +170,10 @@ class HostedUrl implements HostedUrlInterface
         
         } catch (Exception $e) {
             $this->wplogger->error('Failed while getting Iframe payment url. Error:'.$e->getMessage());
-            $errormessage = $this->worldpayhelper->updateErrorMessage($e->getMessage(), $quote->getReservedOrderId());
+            $errormessage = $this->worldpayhelper->updateErrorMessage(
+                $e->getMessage(),
+                $quote ? $quote->getReservedOrderId() : null
+            );
             throw new \Magento\Framework\Exception\LocalizedException(
                 __($errormessage)
             );

@@ -9,6 +9,7 @@ use Sapient\Worldpay\Api\UpdateRecurringShipmentInterface;
 use Magento\Quote\Model\Quote\Address\RateRequestFactory;
 use Magento\Quote\Model\Quote\Address\RateCollectorInterfaceFactory;
 use Magento\Customer\Api\AddressRepositoryInterface;
+use Magento\Authorization\Model\UserContextInterface;
 use Magento\Directory\Model\ResourceModel\Region\CollectionFactory as RegionCollectionFactory;
 use Sapient\Worldpay\Model\Recurring\SubscriptionFactory;
 
@@ -23,7 +24,7 @@ class UpdateRecurringShipment implements UpdateRecurringShipmentInterface
      * @var \Magento\Sales\Model\OrderFactory $orderFactory
      */
     protected $orderFactory;
-    
+
     /**
      * @var RateRequestFactory $rateRequestFactory
      */
@@ -53,7 +54,7 @@ class UpdateRecurringShipment implements UpdateRecurringShipmentInterface
      * @var SubscriptionFactory $subscriptionFactory
      */
     protected $subscriptionFactory;
-   
+
     /**
      * @var RegionCollectionFactory $regionCollectionFactory
      */
@@ -63,6 +64,16 @@ class UpdateRecurringShipment implements UpdateRecurringShipmentInterface
      * @var EditSubscriptionHistoryRepository $editSubscriptionRepository
      */
     protected $editSubscriptionRepository;
+
+    /**
+     * @var \Sapient\Worldpay\Model\Recurring\Subscription\Transactions
+     */
+    protected $transactionCollectionFactory;
+
+    /**
+     * @var UserContextInterface
+     */
+    protected $userContext;
 
     /**
      * Recurring UpdateRecurringShipment constructor
@@ -89,7 +100,9 @@ class UpdateRecurringShipment implements UpdateRecurringShipmentInterface
         \Magento\Quote\Api\CartRepositoryInterface $cartRepository,
         RegionCollectionFactory $regionCollectionFactory,
         SubscriptionFactory $subscriptionFactory,
-        \Sapient\Worldpay\Model\EditSubscriptionHistoryRepository $editSubscriptionRepository
+        \Sapient\Worldpay\Model\EditSubscriptionHistoryRepository $editSubscriptionRepository,
+        UserContextInterface $userContext,
+        \Sapient\Worldpay\Model\Recurring\Subscription\Transactions $recurringTransactions
     ) {
         $this->scopeConfig = $scopeConfig;
         $this->orderFactory = $orderFactory;
@@ -101,6 +114,8 @@ class UpdateRecurringShipment implements UpdateRecurringShipmentInterface
         $this->regionCollectionFactory = $regionCollectionFactory;
         $this->subscriptionFactory = $subscriptionFactory;
         $this->editSubscriptionRepository = $editSubscriptionRepository;
+        $this->userContext = $userContext;
+        $this->transactionCollectionFactory = $recurringTransactions;
     }
 
     /**
@@ -127,7 +142,7 @@ class UpdateRecurringShipment implements UpdateRecurringShipmentInterface
         try {
             $addressData = $this->addressRepository->getById($addressId);
         } catch (\Exception $e) {
-            throw $e->getMessage();
+            throw new \Magento\Framework\Exception\LocalizedException(__('Address not found'));
         }
         return $addressData;
     }
@@ -172,22 +187,54 @@ class UpdateRecurringShipment implements UpdateRecurringShipmentInterface
         ];
         try {
             if (!empty($shipmentData)) {
-
+                $customerId = $this->userContext->getUserType() === UserContextInterface::USER_TYPE_CUSTOMER
+                    ? (int)$this->userContext->getUserId()
+                    : 0;
                 $orderIncrementId = $shipmentData['orderIncrementId'];
                 $addressId = $shipmentData['addressId'];
                 $shipmentMethodData = $shipmentData['shipping_method'];
                 $subscriptionId = $shipmentData['subscription_id'];
+                $ownedSubscriptions = $customerId ? $this->transactionCollectionFactory->getCollection()
+                    ->addFieldToFilter('customer_id', ['eq' => $customerId])
+                    ->addFieldToFilter('subscription_id', ['eq' => $subscriptionId])
+                    ->getSize() : 0;
+                if (!$ownedSubscriptions) {
+                    return json_encode(['success' => false, 'msg' => 'Invalid request']);
+                }
                 $currentSubscription = $this->getSubscription($subscriptionId);
 
                 $addressData = $this->getAddressData($addressId);
+                if ((int)$addressData->getCustomerId() !== $customerId) {
+                    return json_encode(['success' => false, 'msg' => 'Invalid request']);
+                }
+
+                $order = $this->getOriginalOrder($orderIncrementId);
+                if (!$order->getId()
+                    || (int)$order->getCustomerId() !== $customerId
+                    || (string)$order->getIncrementId() !== (string)$currentSubscription->getOriginalOrderIncrementId()
+                ) {
+                    return json_encode(['success' => false, 'msg' => 'Invalid request']);
+                }
+
+                // Never trust the client-supplied shipping price. Recompute the rate
+                // server-side for the destination address and only accept the method
+                // if it is actually returned (with its own price) by the rate collector.
+                $verifiedShipmentMethodData = $this->getVerifiedShippingRate(
+                    $order,
+                    $addressData,
+                    $shipmentMethodData
+                );
+                if ($verifiedShipmentMethodData === null) {
+                    return json_encode(['success' => false, 'msg' => 'Invalid shipping method']);
+                }
 
                 $subscriptionOldInfo = $this->editSubscriptionRepository->getSubscriptionData($subscriptionId);
                 $shippingOldAddress = $subscriptionOldInfo->getShippingAddress();
                 $transactionData = $this->getTransactionData($currentSubscription);
                 $paymentMethod = $transactionData->getMethod();
-                
+
                 $this->updateAddress($currentSubscription, $addressData);
-                $this->updateShipmentAmount($currentSubscription, $shipmentMethodData);
+                $this->updateShipmentAmount($currentSubscription, $verifiedShipmentMethodData);
                 $this->editSubscriptionRepository
                     ->updateEditHistory(
                         $subscriptionOldInfo,
@@ -202,10 +249,81 @@ class UpdateRecurringShipment implements UpdateRecurringShipmentInterface
         } catch (\Exception $e) {
             $shipmentUpdateMsg = [
                 'success'=> false,
-                'msg'=> $e->getMessage()
+                'msg'=> 'Unable to update shipping data'
             ];
         }
         return json_encode($shipmentUpdateMsg);
+    }
+
+    /**
+     * Recompute the shipping rate server-side for the given order/destination address,
+     * and verify that the client-supplied carrier/method actually exists in the
+     * authoritative rate collector result. The returned price/title data always comes
+     * from the server-side rate result, never from the client request, preventing an
+     * attacker from supplying an arbitrary (e.g. zero) shipping price.
+     *
+     * @param \Magento\Sales\Model\Order $order
+     * @param \Magento\Customer\Api\Data\AddressInterface $addressData
+     * @param array $shipmentMethodData
+     * @return array|null
+     */
+    private function getVerifiedShippingRate($order, $addressData, $shipmentMethodData)
+    {
+        if (empty($shipmentMethodData['carrier']) || empty($shipmentMethodData['method'])) {
+            return null;
+        }
+
+        $storeId = $order->getStoreId();
+        $quote = $this->cartRepository->get($order->getQuoteId());
+
+        /** @var \Magento\Quote\Model\Quote\Address\RateRequest $request */
+        $request = $this->rateRequestFactory->create();
+        $request->setAllItems($quote->getAllItems());
+        $request->setDestCountryId($addressData->getCountryId());
+        $request->setDestRegionId($addressData->getRegionId());
+        if ($addressData->getRegionId()) {
+            $request->setDestRegionCode($addressData->getRegionId());
+        }
+        $request->setDestStreet($this->getStreetFull($addressData->getStreet()));
+        $request->setDestCity($addressData->getCity());
+        $request->setDestPostcode($addressData->getPostcode());
+        $baseSubtotal = $order->getBaseSubtotal();
+        $request->setPackageValue($baseSubtotal);
+        $baseSubtotalWithDiscount = $baseSubtotal + $order->getBaseDiscountAmount();
+        $request->setPackageValueWithDiscount($baseSubtotalWithDiscount);
+        $request->setPackageWeight($order->getWeight());
+        $request->setPackageQty($order->getTotalQtyOrdered());
+        $request->setPackagePhysicalValue($baseSubtotal);
+        $request->setStoreId($storeId);
+        $request->setWebsiteId($this->storeManager->getWebsite()->getId());
+        $request->setBaseCurrency($order->getBaseCurrencyCode());
+        $request->setPackageCurrency($order->getBaseCurrencyCode());
+        $request->setBaseSubtotalInclTax($order->getBaseSubtotalInclTax());
+        $request->setBaseSubtotalWithDiscountInclTax(
+            $order->getBaseSubtotalWithDiscount() + $order->getBaseTaxAmount()
+        );
+
+        $result = $this->rateCollector->create()->collectRates($request)->getResult();
+        if (!$result) {
+            return null;
+        }
+
+        foreach ($result->getAllRates() as $shippingRate) {
+            if ((string)$shippingRate->getData('carrier') === (string)$shipmentMethodData['carrier']
+                && (string)$shippingRate->getData('method') === (string)$shipmentMethodData['method']
+            ) {
+                return [
+                    'carrier' => $shippingRate->getData('carrier'),
+                    'carrier_title' => $shippingRate->getData('carrier_title'),
+                    'method' => $shippingRate->getData('method'),
+                    'method_title' => $shippingRate->getData('method_title'),
+                    'price' => $shippingRate->getData('price'),
+                    'cost' => $shippingRate->getData('cost'),
+                ];
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -258,7 +376,7 @@ class UpdateRecurringShipment implements UpdateRecurringShipmentInterface
             if ($addressData->getCountryId() != $subscription->getCountryId()) {
                 $subscription->setCountryId($addressData->getCountryId());
             }
-          
+
             if ($subscriptionObj->getShippingAddress()->hasDataChanges()) {
                 $subscriptionObj->setHasDataChanges(true);
             }
@@ -266,7 +384,7 @@ class UpdateRecurringShipment implements UpdateRecurringShipmentInterface
                 $subscriptionObj->save();
             }
         } catch (\Exception $e) {
-            throw $e->getMessage();
+            throw new \Magento\Framework\Exception\LocalizedException(__('Unable to update address'));
         }
     }
 

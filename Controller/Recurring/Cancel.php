@@ -8,6 +8,7 @@ namespace Sapient\Worldpay\Controller\Recurring;
 
 use Magento\Customer\Model\Session;
 use Magento\Framework\App\Action\Context;
+use Magento\Framework\App\Action\HttpPostActionInterface;
 use Magento\Framework\App\RequestInterface;
 use Magento\Framework\App\ResponseInterface;
 use Sapient\Worldpay\Model\Config\Source\SubscriptionStatus;
@@ -15,7 +16,7 @@ use Sapient\Worldpay\Model\Recurring\SubscriptionFactory;
 use Sapient\Worldpay\Model\Recurring\Subscription\TransactionsFactory;
 use Sapient\Worldpay\Helper\MyAccountException;
 
-class Cancel extends \Magento\Framework\App\Action\Action
+class Cancel extends \Magento\Framework\App\Action\Action implements HttpPostActionInterface
 {
     /**
      * @var SubscriptionFactory

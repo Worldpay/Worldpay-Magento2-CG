@@ -83,6 +83,7 @@ class CustomerPaymentTokens implements CustomerPaymentTokenInterface
         if (!$this->customerSession->getCustomerId()) {
             $jsonResponse['status'] = false;
             $jsonResponse['msg'] = 'Log in to see saved tokens';
+            return json_encode($jsonResponse);
         }
 
         try {
@@ -104,7 +105,7 @@ class CustomerPaymentTokens implements CustomerPaymentTokenInterface
             }
         } catch (\Exception $e) {
             $jsonResponse['status'] = false;
-            $jsonResponse['msg'] = $e->getMessage();
+            $jsonResponse['msg'] = 'Unable to retrieve saved tokens';
         }
         return json_encode($jsonResponse);
     }

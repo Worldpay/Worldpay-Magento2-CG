@@ -9,6 +9,7 @@ use Sapient\Worldpay\Api\RecurringShippingMethodInterface;
 use Magento\Quote\Model\Quote\Address\RateRequestFactory;
 use Magento\Quote\Model\Quote\Address\RateCollectorInterfaceFactory;
 use Magento\Customer\Api\AddressRepositoryInterface;
+use Magento\Authorization\Model\UserContextInterface;
 
 class ShippingMethods implements RecurringShippingMethodInterface
 {
@@ -16,7 +17,7 @@ class ShippingMethods implements RecurringShippingMethodInterface
      * @var \Magento\Framework\App\Config\ScopeConfigInterface
      */
     protected $scopeConfig;
-    
+
     /**
      * @var OrderFactory $orderFactory
      */
@@ -53,6 +54,11 @@ class ShippingMethods implements RecurringShippingMethodInterface
     protected $wplogger;
 
     /**
+     * @var UserContextInterface
+     */
+    protected $userContext;
+
+    /**
      * Constructor
      *
      * @param \Magento\Framework\App\Config\ScopeConfigInterface $scopeConfig
@@ -63,6 +69,7 @@ class ShippingMethods implements RecurringShippingMethodInterface
      * @param AddressRepositoryInterface $addressRepository
      * @param \Magento\Quote\Api\CartRepositoryInterface $cartRepository
      * @param \Sapient\Worldpay\Logger\WorldpayLogger $wplogger
+     * @param UserContextInterface $userContext
      */
 
     public function __construct(
@@ -73,7 +80,8 @@ class ShippingMethods implements RecurringShippingMethodInterface
         \Magento\Store\Model\StoreManagerInterface $storeManager,
         AddressRepositoryInterface $addressRepository,
         \Magento\Quote\Api\CartRepositoryInterface $cartRepository,
-        \Sapient\Worldpay\Logger\WorldpayLogger $wplogger
+        \Sapient\Worldpay\Logger\WorldpayLogger $wplogger,
+        UserContextInterface $userContext
     ) {
         $this->scopeConfig = $scopeConfig;
         $this->orderFactory = $orderFactory;
@@ -83,6 +91,7 @@ class ShippingMethods implements RecurringShippingMethodInterface
         $this->addressRepository = $addressRepository;
         $this->cartRepository = $cartRepository;
         $this->wplogger = $wplogger;
+        $this->userContext = $userContext;
     }
 
     /**
@@ -107,6 +116,7 @@ class ShippingMethods implements RecurringShippingMethodInterface
       */
     public function getAddressData($addressId)
     {
+        $addressData = null;
         try {
             $addressData = $this->addressRepository->getById($addressId);
         } catch (\Exception $e) {
@@ -137,9 +147,17 @@ class ShippingMethods implements RecurringShippingMethodInterface
 
     public function getShippingMethod($orderIncrementId, $addressId)
     {
+        $customerId = $this->userContext->getUserType() === UserContextInterface::USER_TYPE_CUSTOMER
+            ? (int)$this->userContext->getUserId()
+            : 0;
         $order = $this->getOriginalOrder($orderIncrementId);
-        $storeId = $order->getStoreId();
         $addressData = $this->getAddressData($addressId);
+        if (!$customerId || !$order->getId() || (int)$order->getCustomerId() !== $customerId
+            || !$addressData || (int)$addressData->getCustomerId() !== $customerId
+        ) {
+            throw new \Magento\Framework\Exception\LocalizedException(__('Invalid request'));
+        }
+        $storeId = $order->getStoreId();
         $quote = $this->cartRepository->get($order->getQuoteId());
         /** @var $request RateRequest */
         $request = $this->rateRequestFactory->create();
@@ -194,7 +212,7 @@ class ShippingMethods implements RecurringShippingMethodInterface
         $shippingRatesArr = [];
         if ($result) {
             $shippingRates = $result->getAllRates();
-            
+
             foreach ($shippingRates as $key => $shippingRate) {
                 $shippingRatesArr[$key]['carrier'] = $shippingRate->getData('carrier');
                 $shippingRatesArr[$key]['carrier_title'] = $shippingRate->getData('carrier_title');
