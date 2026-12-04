@@ -7,32 +7,32 @@ if ($isworldpayment):
 <table class="fieldset">
             <tr>
                 <td class="label"><label>Worldpay Order Id</label></td>
-                <td class="value"><strong><?= /* @noEscape */ $payment->getWorldpayOrderId() ?></strong></td>
+                <td class="value"><strong><?= $block->escapeHtml($payment->getWorldpayOrderId()) ?></strong></td>
             </tr>
         <tr>
                 <td class="label"><label>Payment Status</label></td>
-                <td class="value"><strong><?= /* @noEscape */ $payment->getPaymentStatus() ?></strong></td>
+                <td class="value"><strong><?= $block->escapeHtml($payment->getPaymentStatus()) ?></strong></td>
             </tr>
                <?php if ($payment->getRefusalCode()): ?>
                 <tr>
                     <td class="label">
-                        <label><?= /* @noEscape */ $escaper->escapeHtml(__('Refusal Description')); ?></label>
+                        <label><?= $escaper->escapeHtml(__('Refusal Description')); ?></label>
                     </td>
                     <td class="value">
-                        <strong><?= /* @noEscape */ $payment->getRefusalDescription() ?>
-                            (<?= /* @noEscape */ $payment->getRefusalCode() ?>)
+                        <strong><?= $block->escapeHtml($payment->getRefusalDescription()) ?>
+                            (<?= $block->escapeHtml($payment->getRefusalCode()) ?>)
                         </strong>
                     </td>
                 </tr>
             <?php endif; ?>
             <tr>
                 <td class="label"><label>Payment Model</label></td>
-                <td class="value"><strong><?= /* @noEscape */ ucwords($payment->getPaymentModel()) ?></strong></td>
+                <td class="value"><strong><?= $block->escapeHtml(ucwords((string)$payment->getPaymentModel())) ?></strong></td>
             </tr>
             <tr>
                 <td class="label"><label>Multishipping</label></td>
                 <td class="value">
-                    <strong><?= /* @noEscape */ ucwords($payment->getIsMultishippingOrder()? "YES" : "NO") ?>
+                    <strong><?= $block->escapeHtml($payment->getIsMultishippingOrder() ? "YES" : "NO") ?>
                     </strong>
                 </td>
             </tr>
@@ -40,14 +40,14 @@ if ($isworldpayment):
             <tr>
                 <td class="label"><label>Multishipping Order Id</label></td>
                 <td class="value">
-                    <strong><?= /* @noEscape */ $payment->getWorldpayOrderId() ?>
+                    <strong><?= $block->escapeHtml($payment->getWorldpayOrderId()) ?>
                     </strong>
                 </td>
             </tr>
             <tr>
                 <td class="label"><label>Multishipping Orders</label></td>
                 <td class="value">
-                    <strong><?= /* @noEscape */ $block->getMultishippingOrderIds() ?>
+                    <strong><?= $block->escapeHtml($block->getMultishippingOrderIds()) ?>
                     </strong>
                 </td>
             </tr>
@@ -56,80 +56,80 @@ if ($isworldpayment):
                 <tr>
                     <td class="label"><label>Client side encryption</label></td>
                     <td class="value">
-                        <strong><?= /* @noEscape */ ucwords($payment->getClientSideEncryption()? "YES" : "NO") ?>
+                        <strong><?= $block->escapeHtml($payment->getClientSideEncryption() ? "YES" : "NO") ?>
                         </strong>
                     </td>
                 </tr>
             <?php endif; ?>
             <tr>
                 <td class="label"><label>Payment Method</label></td>
-                <td class="value"><strong><?= /* @noEscape */ $payment->getPaymentType() ?></strong></td>
+                <td class="value"><strong><?= $block->escapeHtml($payment->getPaymentType()) ?></strong></td>
             </tr>
             <tr>
                 <td class="label"><label>Card Number</label></td>
-                <td class="value"><strong><?= /* @noEscape */ $payment->getCardNumber() ?></strong></td>
+                <td class="value"><strong><?= $block->escapeHtml($payment->getCardNumber()) ?></strong></td>
             </tr>
             <tr>
                 <td class="label"><label>AVS Result</label></td>
-                <td class="value"><strong><?= /* @noEscape */ $payment->getAvsResult() ?></strong></td>
+                <td class="value"><strong><?= $block->escapeHtml($payment->getAvsResult()) ?></strong></td>
             </tr>
             <tr>
                 <td class="label"><label>CVC Result</label></td>
-                <td class="value"><strong><?= /* @noEscape */ $payment->getCvcResult() ?></strong></td>
+                <td class="value"><strong><?= $block->escapeHtml($payment->getCvcResult()) ?></strong></td>
             </tr>
             <tr>
                 <td class="label"><label>Basic Risk Score</label></td>
-                <td class="value"><strong><?= /* @noEscape */ $payment->getRiskScore() ?></strong></td>
+                <td class="value"><strong><?= $block->escapeHtml($payment->getRiskScore()) ?></strong></td>
             </tr>
             <tr>
                 <td class="label"><label>Advanced Risk Provider</label></td>
-                <td class="value"><strong><?= /* @noEscape */ $payment->getRiskProvider() ?></strong></td>
+                <td class="value"><strong><?= $block->escapeHtml($payment->getRiskProvider()) ?></strong></td>
             </tr>
             <tr>
                 <td class="label"><label>Advanced Risk Score</label></td>
-                <td class="value"><strong><?= /* @noEscape */ $payment->getRiskProviderScore() ?></strong></td>
+                <td class="value"><strong><?= $block->escapeHtml($payment->getRiskProviderScore()) ?></strong></td>
             </tr>
             <tr>
                 <td class="label"><label>Advanced Risk Threshold</label></td>
-                <td class="value"><strong><?= /* @noEscape */ $payment->getRiskProviderThreshold() ?></strong></td>
+                <td class="value"><strong><?= $block->escapeHtml($payment->getRiskProviderThreshold()) ?></strong></td>
             </tr>
             <tr>
                 <td class="label"><label>Advanced Risk Final Score</label></td>
-                <td class="value"><strong><?= /* @noEscape */ $payment->getRiskProviderFinal() ?></strong></td>
+                <td class="value"><strong><?= $block->escapeHtml($payment->getRiskProviderFinal()) ?></strong></td>
             </tr>
             <tr>
                 <td class="label"><label>Advanced Risk Id</label></td>
-                <td class="value"><strong><?= /* @noEscape */ $payment->getRiskProviderId() ?></strong></td>
+                <td class="value"><strong><?= $block->escapeHtml($payment->getRiskProviderId()) ?></strong></td>
             </tr>
             <tr>
                 <td class="label"><label>AAV Address Result Code</label></td>
-                <td class="value"><strong><?= /* @noEscape */ $payment->getAavAddressResultCode() ?></strong></td>
+                <td class="value"><strong><?= $block->escapeHtml($payment->getAavAddressResultCode()) ?></strong></td>
             </tr>
             <tr>
                 <td class="label"><label>AAV Postcode Result Code</label></td>
-                <td class="value"><strong><?= /* @noEscape */ $payment->getAvvPostcodeResultCode() ?></strong></td>
+                <td class="value"><strong><?= $block->escapeHtml($payment->getAvvPostcodeResultCode()) ?></strong></td>
             </tr>
             <tr>
                 <td class="label"><label>AAV Telephone Result Code</label></td>
                 <td class="value">
-                    <strong><?= /* @noEscape */ $payment->getAavCardholderNameResultCode() ?>
+                    <strong><?= $block->escapeHtml($payment->getAavCardholderNameResultCode()) ?>
                     </strong>
                 </td>
             </tr>
             <tr>
                 <td class="label"><label>AAV Email Result Code </label></td>
-                <td class="value"><strong><?= /* @noEscape */ $payment->getAavEmailResultCode() ?></strong></td>
+                <td class="value"><strong><?= $block->escapeHtml($payment->getAavEmailResultCode()) ?></strong></td>
             </tr>
             <tr>
                 <td class="label"><label>AAV Cardholder Name Result Code</label></td>
                 <td class="value">
-                    <strong><?= /* @noEscape */ $payment->getAavCardholderNameResultCode() ?>
+                    <strong><?= $block->escapeHtml($payment->getAavCardholderNameResultCode()) ?>
                     </strong>
                 </td>
             </tr>
             <tr>
                 <td class="label"><label>Interaction Type</label></td>
-                <td class="value"><strong><?= /* @noEscape */ $payment->getInteractionType() ?></strong></td>
+                <td class="value"><strong><?= $block->escapeHtml($payment->getInteractionType()) ?></strong></td>
             </tr>
             <tr>
                 <td style="padding-top: .5em;">
@@ -138,41 +138,41 @@ if ($isworldpayment):
             </tr>
             <tr>
                 <td class="label"><label>Source Type</label></td>
-                <td class="value"><strong><?= /* @noEscape */ $payment->getSourceType() ?></strong></td>
+                <td class="value"><strong><?= $block->escapeHtml($payment->getSourceType()) ?></strong></td>
             </tr>
             <tr>
                 <td class="label"><label>Available Balance</label></td>
-                <td class="value"><strong><?= /* @noEscape */ $payment->getAvailableBalance() ?></strong></td>
+                <td class="value"><strong><?= $block->escapeHtml($payment->getAvailableBalance()) ?></strong></td>
             </tr>
             <tr>
                 <td class="label"><label>Reloadable</label></td>
-                <td class="value"><strong><?= /* @noEscape */ $payment->getReloadable() ?></strong></td>
+                <td class="value"><strong><?= $block->escapeHtml($payment->getReloadable()) ?></strong></td>
             </tr>
             <tr>
                 <td class="label"><label>Prepaid Card Type</label></td>
-                <td class="value"><strong><?= /* @noEscape */ $payment->getPrepaidCardType() ?></strong></td>
+                <td class="value"><strong><?= $block->escapeHtml($payment->getPrepaidCardType()) ?></strong></td>
             </tr>
             <tr>
                 <td class="label"><label>Affluence</label></td>
-                <td class="value"><strong><?= /* @noEscape */ $payment->getAffluence() ?></strong></td>
+                <td class="value"><strong><?= $block->escapeHtml($payment->getAffluence()) ?></strong></td>
             </tr>
             <tr>
                 <td class="label"><label>Issuer Country</label></td>
-                <td class="value"><strong><?= /* @noEscape */ $payment->getIssuerCountry() ?></strong></td>
+                <td class="value"><strong><?= $block->escapeHtml($payment->getIssuerCountry()) ?></strong></td>
             </tr>
             <tr>
                 <td class="label"><label>Card Product Type</label></td>
-                <td class="value"><strong><?= /* @noEscape */ $payment->getCardProductType() ?></strong></td>
+                <td class="value"><strong><?= $block->escapeHtml($payment->getCardProductType()) ?></strong></td>
             </tr>
             <tr>
                 <td class="label"><label>Virtual Account Number</label></td>
-                <td class="value"><strong><?= /* @noEscape */ $payment->getVirtualAccountNumber() ?></strong></td>
+                <td class="value"><strong><?= $block->escapeHtml($payment->getVirtualAccountNumber()) ?></strong></td>
             </tr>
             <tr>
                 <td class="label"><label>Account Range Id</label></td>
-                <td class="value"><strong><?= /* @noEscape */ $payment->getAccountRangeId() ?></strong></td>
+                <td class="value"><strong><?= $block->escapeHtml($payment->getAccountRangeId()) ?></strong></td>
             </tr>
-            
+
             <tr>
                 <td style="padding-top: .5em;">
                     <span style="font-weight:600;font-size:1.7rem;">Fraudsight Data</span>
@@ -180,20 +180,20 @@ if ($isworldpayment):
             </tr>
             <tr>
                 <td class="label"><label>Fraudsight Message</label></td>
-                <td class="value"><strong><?= /* @noEscape */ $payment->getFraudsightMessage() ?></strong></td>
+                <td class="value"><strong><?= $block->escapeHtml($payment->getFraudsightMessage()) ?></strong></td>
             </tr>
             <tr>
                 <td class="label"><label>Fraudsight Score</label></td>
-                <td class="value"><strong><?= /* @noEscape */ $payment->getFraudsightScore() ?></strong></td>
+                <td class="value"><strong><?= $block->escapeHtml($payment->getFraudsightScore()) ?></strong></td>
             </tr>
             <tr style="padding-top: .2em;">
                 <td class="label"><label>Fraudsight ReasonCodes</label></td>
                 <td class="value">
                         <div style="width: 280px; word-wrap: break-word">
-                            <b><?= /* @noEscape */ $payment->getFraudsightReasoncode() ?></b>
+                            <b><?= $block->escapeHtml($payment->getFraudsightReasoncode()) ?></b>
                         </div>
                     </td>
-            </tr> 
+            </tr>
             <tr>
                 <td style="padding-top: .5em;" colspan="2">
                     <span style="font-weight:600;font-size:1.7rem;">Worldpay Merchant Information</span>
@@ -201,20 +201,84 @@ if ($isworldpayment):
             </tr>
             <tr>
                 <td class="label"><label>Merchant Code</label></td>
-                <td class="value"><strong><?= /* @noEscape */ $payment->getMerchantId() ?></strong></td>
+                <td class="value"><strong><?= $block->escapeHtml($payment->getMerchantId()) ?></strong></td>
             </tr>
             <tr>
                 <td class="label"><label>XML Username</label></td>
                 <td class="value">
                     <strong>
-                        <?= /* @noEscape */ $block->getXmluserName(
+                        <?= $block->escapeHtml($block->getXmluserName(
                             $payment->getPaymentType(),
                             $payment->getIsMultishippingOrder()
-                        ) ?>
+                        )) ?>
                     </strong>
                 </td>
-            </tr>            
-            </table>
+            </tr>
+    <?php if ($payment->getDccOfferAmount() !== null && $payment->getDccOfferAmount() !== ''): ?>
+        <tr>
+            <td style="padding-top: .5em;">
+                <span style="font-weight:600;font-size:1.7rem;">EDCC Data</span>
+            </td>
+        </tr>
+        <tr>
+            <td class="label"><label>Amount Value</label></td>
+            <td class="value">
+                <strong>
+                <?php
+                    $dccAmount = $payment->getDccOfferAmount();
+                    $dccCurrency = $payment->getDccOfferCurrencyCode();
+                    if ($dccAmount !== null && $dccAmount !== '') {
+                        $formattedAmount = number_format($dccAmount / 100, 2, '.', ',');
+                        $currencyDisplay = $dccCurrency ? $dccCurrency : '';
+                        echo $block->escapeHtml($formattedAmount . ' ' . $currencyDisplay);
+                    } else {
+                        echo $block->escapeHtml($dccAmount);
+                    }
+                ?>
+                </strong>
+            </td>
+        </tr>
+        <tr>
+            <td class="label"><label>Currency Chosen</label></td>
+            <td class="value"><strong><?= $block->escapeHtml($payment->getDccOfferCurrencyCode()) ?></strong></td>
+        </tr>
+        <tr>
+            <td class="label"><label>Exchange Provider</label></td>
+            <td class="value"><strong><?= $block->escapeHtml($payment->getDccOfferRateProvider()) ?></strong></td>
+        </tr>
+        <tr>
+            <td class="label"><label>Exchange rate</label></td>
+            <td class="value"><strong><?= $block->escapeHtml($payment->getDccOfferRate()) ?></strong></td>
+        </tr>
+        <tr>
+            <td class="label"><label>Markup Rate</label></td>
+            <td class="value"><strong><?= $block->escapeHtml(number_format($payment->getDccOfferMarkupRate(), 2)) ?>%</strong></td>
+        </tr>
+        <tr>
+            <td class="label"><label>Chosen Date</label></td>
+            <td class="value">
+                <strong>
+                <?php
+                    $acceptanceDate = $payment->getDccOfferAcceptanceDate();
+                    if ($acceptanceDate && strlen($acceptanceDate) === 8) {
+                        try {
+                            $dateObj = \DateTime::createFromFormat('Ymd', $acceptanceDate);
+                            if ($dateObj === false) {
+                                echo $block->escapeHtml($acceptanceDate);
+                            } else {
+                                echo $block->escapeHtml($dateObj->format('M d, Y'));
+                            }
+                        } catch (\Exception $e) {
+                            echo $block->escapeHtml($acceptanceDate);
+                        }
+                    } else {
+                        echo $block->escapeHtml($acceptanceDate);
+                    }
+                ?>
+                </strong>
+            </td>
+        </tr>
+    <?php endif; ?>
+</table>
 
 <?php endif; ?>
-

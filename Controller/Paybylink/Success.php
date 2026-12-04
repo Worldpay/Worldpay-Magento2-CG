@@ -83,7 +83,7 @@ class Success extends \Magento\Framework\App\Action\Action
         if (!empty($params['orderKey'])) {
             preg_match('/\^(\d+)-/', $params['orderKey'], $matches);
             $order = $this->orderItemsDetails->loadByIncrementId($matches[1]);
-            if ($order->getId()) {
+            if ($order->getId() && $this->isValidPayByLinkOrderKey($order, $params['orderKey'])) {
                 $this->setOrderSessionData($order);
                 $this->orderservice->redirectOrderSuccess();
                 $this->orderservice->removeAuthorisedOrder();
@@ -106,6 +106,37 @@ class Success extends \Magento\Framework\App\Action\Action
             return $this->resultRedirectFactory->create()->setPath('checkout/cart', ['_current' => true]);
         }
     }
+
+    /**
+     * Verifies that the supplied Pay-by-Link order key matches the Worldpay order code
+     * actually generated for this order, before any session/order data is exposed to the
+     * caller. Prevents an unauthenticated attacker from viewing/claiming another shopper's
+     * order success page by guessing/incrementing the order increment ID.
+     *
+     * @param \Magento\Sales\Model\Order $order
+     * @param string $orderKey
+     * @return bool
+     */
+    private function isValidPayByLinkOrderKey($order, $orderKey)
+    {
+        try {
+            $worldpayOrder = $this->orderservice->getByIncrementId($order->getIncrementId());
+            $worldPayPayment = $worldpayOrder->getWorldPayPayment();
+            $storedOrderCode = (string)$worldPayPayment->getWorldpayOrderId();
+            if ($storedOrderCode === '') {
+                return false;
+            }
+            // orderKey format is "...^{merchantCode}^{orderCode}" or similar; match on the orderCode
+            // portion matching the stored code, falling back to a raw comparison.
+            $extractOrderCode = explode('^', (string)$orderKey);
+            $candidate = end($extractOrderCode);
+            return hash_equals($storedOrderCode, $candidate) || hash_equals($storedOrderCode, (string)$orderKey);
+        } catch (\Exception $e) {
+            $this->wplogger->error('Pay by link order key validation failed: ' . $e->getMessage());
+            return false;
+        }
+    }
+
     /**
      * Set Order Session data
      *

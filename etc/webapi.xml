@@ -3,7 +3,7 @@
     <route url="/V1/worldpaynotification/get/:order" method="GET">
         <service class="Sapient\Worldpay\Api\HistoryInterface" method="getHistory"/>
         <resources>
-            <resource ref="anonymous"/>
+            <resource ref="self"/>
         </resources>
     </route>
     <route url="/V1/worldpay/payment/types" method="POST">
@@ -34,25 +34,25 @@
      <route url="/V1/worldpay/mine/estimate-recurring-shipping-methods" method="POST">
         <service class="Sapient\Worldpay\Api\RecurringShippingMethodInterface" method="getShippingMethod"/>
         <resources>
-            <resource ref="anonymous"/>
+            <resource ref="self"/>
         </resources>
     </route>
      <route url="/V1/worldpay/mine/update-recurring-shipment" method="POST">
         <service class="Sapient\Worldpay\Api\UpdateRecurringShipmentInterface" method="updateRecurringShipment"/>
         <resources>
-            <resource ref="anonymous"/>
+            <resource ref="self"/>
         </resources>
     </route>
     <route url="/V1/worldpay/mine/get-customer-payment-tokens" method="POST">
         <service class="Sapient\Worldpay\Api\CustomerPaymentTokenInterface" method="getAllPaymentTokens"/>
         <resources>
-            <resource ref="anonymous"/>
+            <resource ref="self"/>
         </resources>
     </route>
     <route url="/V1/worldpay/mine/update-recurring-payment-token" method="POST">
         <service class="Sapient\Worldpay\Api\UpdateRecurringTokenInterface" method="updateRecurringPaymentToken"/>
         <resources>
-            <resource ref="anonymous"/>
+            <resource ref="self"/>
         </resources>
     </route>
     <route url="/V1/worldpay/paypal/get-order-id" method="POST">

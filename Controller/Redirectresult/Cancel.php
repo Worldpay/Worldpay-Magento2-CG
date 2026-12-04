@@ -109,11 +109,15 @@ class Cancel extends \Magento\Framework\App\Action\Action
              return $this->resultRedirectFactory->create()->setPath('checkout/cart', ['_current' => true]);
         }
         $order = $this->orderservice->getAuthorisedOrder();
+        $params = $this->getRequest()->getParams();
+        if (!$this->isValidRedirectOrderKey($order, $params)) {
+            $this->wplogger->error('Worldpay redirect cancel: orderKey mismatch for session order.');
+            return $this->resultRedirectFactory->create()->setPath('checkout/cart', ['_current' => true]);
+        }
         $order->cancel();
         $magentoorder = $order->getOrder();
         $notice = $this->_getCancellationNoticeForOrder($magentoorder);
         $this->messageManager->addNotice($notice);
-        $params = $this->getRequest()->getParams();
         if ($this->authenticatinservice->requestAuthenticated($params)) {
             if (isset($params['orderKey'])) {
                 $this->_applyPaymentUpdate($this->wpresponse->createFromCancelledResponse($params), $order);
@@ -121,6 +125,35 @@ class Cancel extends \Magento\Framework\App\Action\Action
         }
         $this->multishippingHelper->performMultishippingMessage($order, 'cancel');
         return $this->resultRedirectFactory->create()->setPath('checkout/cart', ['_current' => true]);
+    }
+
+    /**
+     * Verify that the orderKey supplied on the redirect matches the Worldpay order id
+     * stored against the order currently bound to the session, before allowing a cancel.
+     * This prevents a cancel being driven purely by a stale/forged session binding.
+     *
+     * @param \Sapient\Worldpay\Model\Order $order
+     * @param array $params
+     * @return bool
+     */
+    private function isValidRedirectOrderKey($order, $params)
+    {
+        if (empty($params['orderKey'])) {
+            return false;
+        }
+        try {
+            $worldPayPayment = $order->getWorldPayPayment();
+            $storedOrderCode = (string)$worldPayPayment->getWorldpayOrderId();
+            if ($storedOrderCode === '') {
+                return false;
+            }
+            $keyParts = explode('^', (string)$params['orderKey']);
+            $candidateOrderCode = (string)end($keyParts);
+            return hash_equals($storedOrderCode, $candidateOrderCode);
+        } catch (\Exception $e) {
+            $this->wplogger->error('Worldpay redirect cancel orderKey validation failed: ' . $e->getMessage());
+            return false;
+        }
     }
     /**
      * Get Cancellation NoticeFor Order

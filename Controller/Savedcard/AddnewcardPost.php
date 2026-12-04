@@ -163,6 +163,7 @@ class AddnewcardPost extends \Magento\Customer\Controller\AbstractAccount
      * @param \Magento\Checkout\Model\Session $checkoutSession
      * @param MyAccountException $helper
      * @param \Magento\Framework\Controller\Result\JsonFactory $resultJsonFactory
+     * @param \Sapient\Worldpay\Model\Authorisation\DirectOrderParamsSanitizer $directOrderParamsSanitizer
      */
     public function __construct(
         Context $context,
@@ -183,7 +184,8 @@ class AddnewcardPost extends \Magento\Customer\Controller\AbstractAccount
         \Sapient\Worldpay\Helper\Registry $registryhelper,
         \Magento\Checkout\Model\Session $checkoutSession,
         MyAccountException $helper,
-        \Magento\Framework\Controller\Result\JsonFactory $resultJsonFactory
+        \Magento\Framework\Controller\Result\JsonFactory $resultJsonFactory,
+        \Sapient\Worldpay\Model\Authorisation\DirectOrderParamsSanitizer $directOrderParamsSanitizer
     ) {
         parent::__construct($context);
         $this->_storeManager = $storeManager;
@@ -204,6 +206,7 @@ class AddnewcardPost extends \Magento\Customer\Controller\AbstractAccount
         $this->checkoutSession = $checkoutSession;
         $this->helper = $helper;
         $this->resultJsonFactory = $resultJsonFactory;
+        $this->directOrderParamsSanitizer = $directOrderParamsSanitizer;
     }
      /**
       * Get Shopper Account Change Indicator
@@ -564,7 +567,7 @@ class AddnewcardPost extends \Magento\Customer\Controller\AbstractAccount
     {
         $this->registryhelper->setworldpayRedirectUrl($threeDSecureParams);
         $this->checkoutSession->set3DSecureParams($threeDSecureParams);
-        $this->checkoutSession->setDirectOrderParams($directOrderParams);
+        $this->checkoutSession->setDirectOrderParams($this->directOrderParamsSanitizer->sanitize($directOrderParams));
         $this->checkoutSession->setAuthOrderId($mageOrderId);
     }
     /**
@@ -581,7 +584,7 @@ class AddnewcardPost extends \Magento\Customer\Controller\AbstractAccount
     {
         $this->registryhelper->setworldpayRedirectUrl($threeDSecureChallengeParams);
         $this->checkoutSession->set3Ds2Params($threeDSecureChallengeParams);
-        $this->checkoutSession->setDirectOrderParams($directOrderParams);
+        $this->checkoutSession->setDirectOrderParams($this->directOrderParamsSanitizer->sanitize($directOrderParams));
         $this->checkoutSession->setAuthOrderId($mageOrderId);
         $this->checkoutSession->set3DS2Config($threeDSecureConfig);
     }
@@ -639,7 +642,7 @@ class AddnewcardPost extends \Magento\Customer\Controller\AbstractAccount
 
     private function _getClientIPAddress()
     {
-        $REMOTE_ADDR = filter_input(INPUT_SERVER, 'REMOTE_ADDR', FILTER_VALIDATE_IP);
+        $REMOTE_ADDR = (string) filter_input(INPUT_SERVER, 'REMOTE_ADDR', FILTER_VALIDATE_IP);
         $remoteAddresses = explode(',', $REMOTE_ADDR);
         return trim($remoteAddresses[0]);
     }

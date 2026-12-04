@@ -72,6 +72,11 @@ class DirectService extends \Magento\Framework\DataObject
     private $objectCopyService;
 
     /**
+     * @var DirectOrderParamsSanitizer
+     */
+    private $directOrderParamsSanitizer;
+
+    /**
      * DirectService constructor
      *
      * @param \Sapient\Worldpay\Model\Mapping\Service $mappingservice
@@ -86,6 +91,7 @@ class DirectService extends \Magento\Framework\DataObject
      * @param \Sapient\Worldpay\Helper\Data $worldpayHelper
      * @param \Magento\Framework\DataObject\Copy $objectCopyService
      * @param \Sapient\Worldpay\Helper\Multishipping $multishippingHelper
+     * @param DirectOrderParamsSanitizer $directOrderParamsSanitizer
      */
     public function __construct(
         \Sapient\Worldpay\Model\Mapping\Service $mappingservice,
@@ -99,7 +105,8 @@ class DirectService extends \Magento\Framework\DataObject
         \Magento\Checkout\Model\Session $checkoutSession,
         \Sapient\Worldpay\Helper\Data $worldpayHelper,
         \Magento\Framework\DataObject\Copy $objectCopyService,
-        \Sapient\Worldpay\Helper\Multishipping $multishippingHelper
+        \Sapient\Worldpay\Helper\Multishipping $multishippingHelper,
+        DirectOrderParamsSanitizer $directOrderParamsSanitizer
     ) {
         $this->mappingservice = $mappingservice;
         $this->paymentservicerequest = $paymentservicerequest;
@@ -113,6 +120,7 @@ class DirectService extends \Magento\Framework\DataObject
         $this->urlBuilders    = $urlBuilder;
         $this->objectCopyService = $objectCopyService;
         $this->multishippingHelper = $multishippingHelper;
+        $this->directOrderParamsSanitizer = $directOrderParamsSanitizer;
     }
 
     /**
@@ -207,6 +215,7 @@ class DirectService extends \Magento\Framework\DataObject
         $directResponse = $this->directResponse->setResponse($response);
         if ($paymentDetails['additional_data']['cc_type'] == 'PAYPAL-SSL') {
             $this->checkoutSession->setauthenticatedOrderId($mageOrder->getIncrementId());
+            $this->checkoutSession->setWorldpayPaypalIncrementId($mageOrder->getIncrementId());
             $paypalOrderId = $directResponse->getXml()->reply->orderStatus->reference['id']->__toString();
             $payment->setAdditionalInformation('paypal_order_id', $paypalOrderId);
         }
@@ -257,7 +266,7 @@ class DirectService extends \Magento\Framework\DataObject
     {
         $this->registryhelper->setworldpayRedirectUrl($threeDSecureParams);
         $this->checkoutSession->set3DSecureParams($threeDSecureParams);
-        $this->checkoutSession->setDirectOrderParams($directOrderParams);
+        $this->checkoutSession->setDirectOrderParams($this->directOrderParamsSanitizer->sanitize($directOrderParams));
         $this->checkoutSession->setAuthOrderId($mageOrderId);
     }
 
@@ -273,10 +282,11 @@ class DirectService extends \Magento\Framework\DataObject
     {
         $this->registryhelper->setworldpayRedirectUrl($threeDSecureChallengeParams);
         $this->checkoutSession->set3Ds2Params($threeDSecureChallengeParams);
-        $this->checkoutSession->setDirectOrderParams($directOrderParams);
+        $this->checkoutSession->setDirectOrderParams($this->directOrderParamsSanitizer->sanitize($directOrderParams));
         $this->checkoutSession->setAuthOrderId($mageOrderId);
         $this->checkoutSession->set3DS2Config($threeDSecureConfig);
     }
+
 
     /**
      * Apply payment update

@@ -140,6 +140,15 @@ class EditPost extends \Magento\Customer\Controller\AbstractAccount
             $wpTokenId =  $this->getRequest()->getParam('wp_token_id');
         }
         if ($validFormKey && $this->getRequest()->isPost()) {
+            $ownedToken = $this->_getTokenModel();
+            if (!$ownedToken->getId()
+                || (int)$ownedToken->getCustomerId() !== (int)$this->customerSession->getCustomerId()
+            ) {
+                $this->messageManager->addError(__($this->helper->getConfigValue('MCAM7')));
+                $resultRedirect = $this->resultRedirectFactory->create();
+                $resultRedirect->setPath('*/savedcard');
+                return $resultRedirect;
+            }
             try {
                 $tokenUpdateResponse = $this->_tokenService->getTokenUpdate(
                     $this->_getTokenModel(),
@@ -153,7 +162,7 @@ class EditPost extends \Magento\Customer\Controller\AbstractAccount
                 );
             } catch (Exception $e) {
                 $this->wplogger->error($e->getMessage());
-                $this->messageManager->addException($e, __('Error: ').$e->getMessage());
+                $this->messageManager->addError(__($this->helper->getConfigValue('MCAM7')));
                 $resultRedirect = $this->resultRedirectFactory->create();
                 $resultRedirect->setPath('*/savedcard/edit', ['id' => $wpTokenId]);
                 return $resultRedirect;
@@ -180,7 +189,7 @@ class EditPost extends \Magento\Customer\Controller\AbstractAccount
                 }
             } catch (Exception $e) {
                 $this->wplogger->error($e->getMessage());
-                $this->messageManager->addException($e, __('Error: ').$this->helper->getConfigValue('MCAM7'));
+                $this->messageManager->addError(__($this->helper->getConfigValue('MCAM7')));
                 $resultRedirect = $this->resultRedirectFactory->create();
                 $resultRedirect->setPath('*/savedcard/edit', ['id' => $wpTokenId]);
                 return $resultRedirect;
@@ -211,16 +220,21 @@ class EditPost extends \Magento\Customer\Controller\AbstractAccount
      */
     protected function _getTokenModel()
     {
-        if (! $tokenId = $this->getRequest()->getParam('token_id')) {
-            $tokenData = $this->getRequest()->getParam('token');
-            $tokenId = $tokenData['id'];
-        }
-        $token = $this->savecard->create()->loadByTokenCode($tokenId);
         $tokenUpdateData = $this->getRequest()->getParam('token');
-        if (! empty($tokenUpdateData)) {
-            $token->setCardholderName(trim($tokenUpdateData['cardholder_name']));
-            $token->setCardExpiryMonth(sprintf('%02d', $tokenUpdateData['card_expiry_month']));
-            $token->setCardExpiryYear(sprintf('%d', $tokenUpdateData['card_expiry_year']));
+        $tokenUpdateData = is_array($tokenUpdateData) ? $tokenUpdateData : [];
+        $tokenId = $this->getRequest()->getParam('token_id');
+        if (!$tokenId) {
+            $tokenId = $tokenUpdateData['id'] ?? null;
+        }
+        $token = $this->savecard->create();
+        if (!is_string($tokenId) || $tokenId === '') {
+            return $token;
+        }
+        $token = $token->loadByTokenCode($tokenId);
+        if (!empty($tokenUpdateData)) {
+            $token->setCardholderName(trim((string)($tokenUpdateData['cardholder_name'] ?? '')));
+            $token->setCardExpiryMonth(sprintf('%02d', (int)($tokenUpdateData['card_expiry_month'] ?? 0)));
+            $token->setCardExpiryYear(sprintf('%d', (int)($tokenUpdateData['card_expiry_year'] ?? 0)));
         }
         return $token;
     }
@@ -313,13 +327,9 @@ class EditPost extends \Magento\Customer\Controller\AbstractAccount
      */
     protected function _getTokenModelInquiry($tokenInquiryResponse)
     {
-        if (! $tokenId = $this->getRequest()->getParam('token_id')) {
-            $tokenData = $this->getRequest()->getParam('token');
-            $tokenId = $tokenData['id'];
-        }
-        $token = $this->savecard->create()->loadByTokenCode($tokenId);
+        $token = $this->_getTokenModel();
         $tokenUpdateData = $this->getRequest()->getParam('token');
-        if (! empty($tokenUpdateData) && ! empty($tokenInquiryResponse->isSuccess())) {
+        if ($token->getId() && !empty($tokenUpdateData) && !empty($tokenInquiryResponse->isSuccess())) {
             $token->setBinNumber(trim($tokenInquiryResponse->isSuccess()));
         }
         return $token;

@@ -8,12 +8,21 @@ namespace Sapient\Worldpay\Controller\Samsungpay;
 
 use Magento\Framework\View\Result\PageFactory;
 use Magento\Framework\App\Action\Context;
+use Magento\Framework\App\CsrfAwareActionInterface;
 use Magento\Framework\Controller\Result\JsonFactory;
 use Exception;
 use Magento\Framework\Controller\ResultFactory;
+use Sapient\Worldpay\Controller\WorldpayCsrfExemptTrait;
 
-class CallBack extends \Magento\Framework\App\Action\Action
+/**
+ * This action is navigated to by a browser redirect originating from the
+ * Samsung Pay service and cannot carry a Magento form_key, so CSRF validation
+ * is explicitly skipped for this action only.
+ */
+class CallBack extends \Magento\Framework\App\Action\Action implements CsrfAwareActionInterface
 {
+    use WorldpayCsrfExemptTrait;
+
     public const SAMSUMG_CONFIG_PATH = "worldpay/multishipping/ms_wallets_config/ms_samsung_pay_wallets_config/";
     /**
      * @var $orderFactory
@@ -184,16 +193,16 @@ class CallBack extends \Magento\Framework\App\Action\Action
         $quote = $this->quoteFactory->create()->load($quoteId);
         /** Multishipping Samsung Pay Configuration */
         if ($quote->getIsMultiShipping()) {
-            
+
             $msServiceId = $this->scopeConfig->
                 getValue(self::SAMSUMG_CONFIG_PATH.'ms_service_id', $storeScope);
-        
+
             $msOrderDescription = $this->scopeConfig->
                     getValue(self::SAMSUMG_CONFIG_PATH.'ms_samsung_order_description', $storeScope);
-        
+
             $msMerchantCode = $this->scopeConfig->
                     getValue('worldpay/multishipping/ms_merchant_code', $storeScope);
-            
+
             $serviceId = !empty($msServiceId) ? $msServiceId : $serviceId;
             $orderDescription = !empty($msOrderDescription) ? $msOrderDescription : $orderDescription;
             $merchantCode = !empty($msMerchantCode) ? $msMerchantCode : $merchantCode;
@@ -236,27 +245,20 @@ class CallBack extends \Magento\Framework\App\Action\Action
                 $response = json_decode($json, true);
 
                 if ($response['resultMessage'] == 'SUCCESS') {
-
-                    //response is success, collect the order details and
-                    //send request to worldpay with this reponse from samsung
-
-                    //$order = $this->orderFactory->create()->loadByIncrementId($orderId);
-                    //$orderDetails = $order->getData();
-
                     $currencyCode = $this->_authSession->getCurrencyCode();
                     $exponent = $this->worldpayHelper->getCurrencyExponent($currencyCode);
                     $grandTotal = $orderDetails['grand_total'];
                     if ($isMultishipping) {
                         $grandTotal = $quote->getGrandTotal();
                     }
-                    
+
                     $browserData = $this->_checkoutSession->getBrowserFields();
                     $browserFields = [
                         'browser_colorDepth' => $browserData['browser_colordepth'],
                         'browser_screenWidth' => $browserData['browser_screenwidth'],
                         'browser_screenHeight' => $browserData['browser_screenheight']
                     ];
-                    
+
                     $samsungPayOrderParams = [];
 
                     $samsungPayOrderParams['orderCode'] = $worldpayOrderId;
@@ -307,7 +309,7 @@ class CallBack extends \Magento\Framework\App\Action\Action
                         $this->_checkoutSession->restoreQuote();
             }
             $resultRedirect->setPath('worldpay/Redirectresult/cancel');
-            
+
             return $resultRedirect;
         }
     }
@@ -316,9 +318,10 @@ class CallBack extends \Magento\Framework\App\Action\Action
      */
     public function checkForMultishippingOrder()
     {
-        $this->wplogger->info(json_encode($this->_checkoutSession->getData(), true));
-        if ($this->_checkoutSession->getData('multishipping_order_code')) {
-                $orderIncrementId = current(explode('-', $this->_checkoutSession->getData('multishipping_order_code')));
+        $multishippingOrderCode = $this->_checkoutSession->getData('multishipping_order_code');
+        $this->wplogger->info('Checking multishipping order code: ' . (string)$multishippingOrderCode);
+        if ($multishippingOrderCode) {
+                $orderIncrementId = current(explode('-', $multishippingOrderCode));
                 $order = $this->orderFactory->create()->loadByIncrementId($orderIncrementId);
             return $order;
         }
@@ -328,10 +331,10 @@ class CallBack extends \Magento\Framework\App\Action\Action
      *
      * @return string
      */
-    
+
     private function _getClientIPAddress()
     {
-        $REMOTE_ADDR = filter_input(INPUT_SERVER, 'REMOTE_ADDR', FILTER_VALIDATE_IP);
+        $REMOTE_ADDR = (string) filter_input(INPUT_SERVER, 'REMOTE_ADDR', FILTER_VALIDATE_IP);
         $remoteAddresses = explode(',', $REMOTE_ADDR);
         return trim($remoteAddresses[0]);
     }

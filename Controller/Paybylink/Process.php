@@ -143,7 +143,7 @@ class Process extends \Magento\Framework\App\Action\Action
         }
         $orderIncrementId = current(explode('-', $orderCode));
         $orderInfo = $this->orderItemsDetails->loadByIncrementId($orderIncrementId);
-        if ($orderInfo->getId()) {
+        if ($orderInfo->getId() && $this->isValidPayByLinkOrderKey($orderInfo, $orderCode)) {
             if (strtolower($orderInfo->getStatus()) == 'canceled') {
                 $this->messageManager->addNotice(__('Order not found or cancelled previously'));
                 return $this->resultRedirectFactory->create()->setPath('checkout/cart', ['_current' => true]);
@@ -233,6 +233,33 @@ class Process extends \Magento\Framework\App\Action\Action
            : __('Order #'. $incrementId.' Cancelled');
 
         return $message;
+    }
+
+    /**
+     * Verifies that the supplied Pay-by-Link order key matches the Worldpay order code
+     * that was actually generated and emailed for this order. This prevents an attacker
+     * from acting on (cancelling / regenerating payment for) an arbitrary order by simply
+     * guessing/incrementing the order's increment ID, since only the prefix was previously
+     * being validated.
+     *
+     * @param \Magento\Sales\Model\Order $orderInfo
+     * @param string $orderCode
+     * @return bool
+     */
+    private function isValidPayByLinkOrderKey($orderInfo, $orderCode)
+    {
+        try {
+            $worldpayOrder = $this->orderservice->getByIncrementId($orderInfo->getIncrementId());
+            $worldPayPayment = $worldpayOrder->getWorldPayPayment();
+            $storedOrderCode = (string)$worldPayPayment->getWorldpayOrderId();
+            if ($storedOrderCode === '') {
+                return false;
+            }
+            return hash_equals($storedOrderCode, (string)$orderCode);
+        } catch (\Exception $e) {
+            $this->wplogger->error('Pay by link order key validation failed: ' . $e->getMessage());
+            return false;
+        }
     }
 
     /**

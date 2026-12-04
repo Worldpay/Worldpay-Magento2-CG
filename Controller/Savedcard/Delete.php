@@ -5,6 +5,7 @@
 namespace Sapient\Worldpay\Controller\Savedcard;
 
 use Magento\Framework\App\Action\Context;
+use Magento\Framework\App\Action\HttpPostActionInterface;
 use \Magento\Framework\View\Result\PageFactory;
 use \Sapient\Worldpay\Model\SavedTokenFactory;
 use \Magento\Customer\Model\Session;
@@ -16,7 +17,7 @@ use Sapient\Worldpay\Helper\MyAccountException;
 /**
  * Perform delete card
  */
-class Delete extends \Magento\Framework\App\Action\Action
+class Delete extends \Magento\Framework\App\Action\Action implements HttpPostActionInterface
 {
     /**
      * @var \Magento\Framework\View\Result\PageFactory
@@ -153,11 +154,13 @@ class Delete extends \Magento\Framework\App\Action\Action
             return $resultRedirect;
         }
         $id = $this->getRequest()->getParam('id');
-        if ($id) {
+        if ($id && $this->customerSession->isLoggedIn()) {
             try {
                 $model = $this->savecard->create();
                 $model->load($id);
-                if ($this->customerSession->getId() == $model->getCustomerId()) {
+                if ($model->getId()
+                    && (int)$this->customerSession->getCustomerId() === (int)$model->getCustomerId()
+                ) {
                     if ($model->getTokenCode()) {
                         $tokenDeleteResponse = $this->_tokenService->getTokenDelete(
                             $model,
@@ -185,7 +188,7 @@ class Delete extends \Magento\Framework\App\Action\Action
 
                     $this->messageManager->addSuccess(__($this->helper->getConfigValue('MCAM5')));
                 } else {
-                    $this->messageManager->addException($e, __('Error: ').$e->getMessage());
+                    $this->messageManager->addException($e, __('Error: Unable to delete the saved card.'));
                 }
             }
         }

@@ -65,6 +65,16 @@
                     <comment>Please enable this to display all payment methods to the shopper, if different payment methods are mapped under different merchant codes and this is configured under Merchant profile override configuration below.
                      We recommend this to be set to `Yes`.</comment>
                 </field>
+                <field id="enable_notification_ip_check" translate="label" type="select" sortOrder="12" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Enable Notification IP Verification</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                    <comment>If set to "No", notifications are not checked by source IP.</comment>
+                </field>
+                <field id="notification_allowed_ips" translate="label" type="textarea" sortOrder="12" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Additional Allowed Notification IPs</label>
+                    <comment>Comma or newline separated IPs or CIDR ranges, added to the default Worldpay list.</comment>
+                    <depends><field id="enable_notification_ip_check">1</field></depends>
+                </field>
                 <!--Plugin Tracker-->
                 <group id="plugin_tracker" translate="label" type="text" sortOrder="13" showInDefault="1" showInWebsite="1" showInStore="1">
                 <label>Plugin Tracker Details</label>
@@ -279,6 +289,11 @@
                 <field id="hpp_integration" translate="label" type="select" sortOrder="4" showInDefault="1" showInWebsite="1" showInStore="1">
                     <label>Hosted Payment page Integration</label>
                     <source_model>Sapient\Worldpay\Model\Config\Source\HppIntegration</source_model>
+                </field>
+                <field id="send_authorize_email" translate="label" type="select" sortOrder="5" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Send Authorize Order Email</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                    <comment>If Hosted payment page Integration is "Full page" an authorisation email will be sent before redirect</comment>
                 </field>
             </group>
             <!-- MOTO -->
@@ -1373,18 +1388,18 @@
                 </field>
                 <field id="ms_merchant_code" translate="label" type="text" sortOrder="3" showInDefault="1" showInWebsite="1" showInStore="1">
                     <label>Merchant Code</label>
-                    <depends><field id="enabled">1</field></depends>
                     <comment>Enter the merchant code for Multishipping orders. If it is blank, global merchant code entered under General configuration will be applicable.</comment>
+                    <depends><field id="enabled">1</field></depends>
                 </field>
                 <field id="ms_xml_username" translate="label" type="text" sortOrder="4" showInDefault="1" showInWebsite="1" showInStore="1">
                     <label>Merchant Username</label>
-                    <depends><field id="enabled">1</field></depends>
                     <comment>Enter the merchant username for Multishipping orders. If it is blank, global merchant username entered under General configuration will be applicable.</comment>
+                    <depends><field id="enabled">1</field></depends>
                 </field>
                 <field id="ms_xml_password" translate="label" type="password" sortOrder="5" showInDefault="1" showInWebsite="1" showInStore="1">
                     <label>Merchant Password</label>
-                    <depends><field id="enabled">1</field></depends>
                     <comment>Enter the merchant password for Multishipping orders. If it is blank, global merchant password entered under General configuration will be applicable.</comment>
+                    <depends><field id="enabled">1</field></depends>
                 </field>
                 <field id="ms_xml_installationId" translate="label" type="text" sortOrder="5" showInDefault="1" showInWebsite="1" showInStore="1">
                     <label>Merchant Installation Id</label>
@@ -1574,6 +1589,20 @@
                     <label>Enable</label>
                     <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
                     <comment>If set to "No", after an order failure, shopper will be redirected to an empty cart</comment>
+                </field>
+            </group>
+            <!--Ravelin FraudSight Configuration-->
+            <group id="ravelin_config" translate="label" type="text" sortOrder="112" showInDefault="1" showInWebsite="1" showInStore="1">
+                <label>Ravelin Fraud Detection</label>
+                <field id="enabled" translate="label" type="select" sortOrder="1" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Enable Ravelin</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                    <comment>If set to "Yes", Ravelin device data collection will be enabled for fraud detection.</comment>
+                </field>
+                <field id="public_key" translate="label" type="text" sortOrder="2" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Ravelin Public Key</label>
+                    <depends><field id="enabled">1</field></depends>
+                    <comment>For this detail, you must connect with your Ravelin/Worldpay contact.</comment>
                 </field>
             </group>
             <!-- Order Cleanup Cron -->

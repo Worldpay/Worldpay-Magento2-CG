@@ -12,13 +12,19 @@ class Paypal implements PaypalInterface
 {
     protected $orderRepository;
     protected $paymentOperations;
+    protected $checkoutSession;
+    protected $customerSession;
 
     public function __construct(
         OrderRepositoryInterface $orderRepository,
-        PaymentOperations $paymentOperation
+        PaymentOperations $paymentOperation,
+        \Magento\Checkout\Model\Session $checkoutSession,
+        \Magento\Customer\Model\Session $customerSession
     ) {
         $this->orderRepository = $orderRepository;
         $this->paymentOperations = $paymentOperation;
+        $this->checkoutSession = $checkoutSession;
+        $this->customerSession = $customerSession;
     }
 
 
@@ -29,7 +35,7 @@ class Paypal implements PaypalInterface
      */
     public function getPaypalOrderId(int $orderId): string
     {
-        $order = $this->orderRepository->get($orderId);
+        $order = $this->getOwnedOrder($orderId);
         $payment = $order->getPayment();
         $paypalOrderId = $payment->getAdditionalInformation('paypal_order_id');
 
@@ -43,8 +49,8 @@ class Paypal implements PaypalInterface
      */
     public function approveOrder(int $orderId)
     {
-        $order = $this->orderRepository->get($orderId);
-        try{
+        try {
+            $order = $this->getOwnedOrder($orderId);
             $this->paymentOperations->approveOrder($order);
             return json_encode([
                 'success' => true,
@@ -53,8 +59,29 @@ class Paypal implements PaypalInterface
         } catch (\Exception $exception) {
             return json_encode([
                 'success' => false,
-                'message' => $exception->getMessage(),
+                'message' => 'Unable to approve payment',
             ]);
         }
+    }
+
+    /**
+     * Load an order only if it belongs to the caller: the order placed through PayPal checkout
+     * in this session (dedicated key written only at placement), or the customer's own order.
+     *
+     * @param int $orderId
+     * @return \Magento\Sales\Api\Data\OrderInterface
+     * @throws \Magento\Framework\Exception\LocalizedException
+     */
+    private function getOwnedOrder(int $orderId)
+    {
+        $order = $this->orderRepository->get($orderId);
+        $placedIncrementId = (string)$this->checkoutSession->getWorldpayPaypalIncrementId();
+        $isSessionOrder = $placedIncrementId !== '' && $placedIncrementId === (string)$order->getIncrementId();
+        $customerId = (int)$this->customerSession->getCustomerId();
+        $isOwnOrder = $customerId && (int)$order->getCustomerId() === $customerId;
+        if (!$isSessionOrder && !$isOwnOrder) {
+            throw new \Magento\Framework\Exception\LocalizedException(__('Invalid order'));
+        }
+        return $order;
     }
 }
