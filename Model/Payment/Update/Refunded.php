@@ -40,6 +40,6 @@ class Refunded extends \Sapient\Worldpay\Model\Payment\Update\Base implements Up
         );
         $message = self::REFUND_COMMENT . ' Reference: ' . $reference;
         $order->refund($reference, $message);
-        $this->_worldPayPayment->updateWorldPayPayment($this->_paymentState);
+        $this->_worldPayPayment->updateWorldPayPayment($this->_paymentState, $order);
     }
 }

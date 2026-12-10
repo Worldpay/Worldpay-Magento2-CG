@@ -52,6 +52,6 @@ class RefundFailed extends \Sapient\Worldpay\Model\Payment\Update\Base implement
         }
 
         $order->cancelRefund($reference, __($message));
-        $this->_worldPayPayment->updateWorldPayPayment($this->_paymentState);
+        $this->_worldPayPayment->updateWorldPayPayment($this->_paymentState, $order);
     }
 }

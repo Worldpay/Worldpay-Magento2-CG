@@ -44,7 +44,7 @@ class Refused extends \Sapient\Worldpay\Model\Payment\Update\Base implements Upd
     {
         if (!empty($order)) {
             $this->_assertValidPaymentStatusTransition($order, $this->_getAllowedPaymentStatuses());
-            $this->_worldPayPayment->updateWorldPayPayment($this->_paymentState);
+            $this->_worldPayPayment->updateWorldPayPayment($this->_paymentState, $order);
             $order->cancel();
             $worldpaypayment = $order->getWorldPayPayment();
             $worldpaypayment->getIsMultishippingOrder();

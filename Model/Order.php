@@ -450,6 +450,12 @@ class Order
         $creditmemo = $this->ordercreditmemo;
         $creditmemo->load($reference, 'increment_id');
 
+        if (!$creditmemo->getId()) {
+            throw new \Magento\Framework\Exception\LocalizedException(
+                __('WorldPay refund ERROR: Credit Memo not found. Reference: ' . $reference)
+            );
+        }
+
         if ($creditmemo->getOrder()->getId() != $this->getOrder()->getId()) {
             throw new \Magento\Framework\Exception\LocalizedException(
                 __('WorldPay refund ERROR: Credit Memo does not match Order. Reference'. $reference)
@@ -486,6 +492,17 @@ class Order
     {
         $creditmemo = $this->ordercreditmemo;
         $creditmemo->load($reference, 'increment_id');
+
+        if (!$creditmemo->getId()) {
+            // No Magento credit memo for this reference: don't act on data left from another lookup
+            return;
+        }
+
+        if ($creditmemo->getOrder()->getId() != $this->getOrder()->getId()) {
+            throw new \Magento\Framework\Exception\LocalizedException(
+                __('WorldPay refund ERROR: Credit Memo does not match Order. Reference: ' . $reference)
+            );
+        }
 
         $creditmemo->setState(Creditmemo::STATE_OPEN);
         $order = $creditmemo->getOrder();

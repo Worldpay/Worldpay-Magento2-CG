@@ -66,7 +66,7 @@ class Authorised extends \Sapient\Worldpay\Model\Payment\Update\Base implements 
             $worldpaypayment = $order->getWorldPayPayment();
             $isMultishipping = $worldpaypayment->getIsMultishippingOrder();
             $this->_applyUpdate($order->getPayment(), $order, $isMultishipping);
-            $this->_worldPayPayment->updateWorldPayPayment($this->_paymentState);
+            $this->_worldPayPayment->updateWorldPayPayment($this->_paymentState, $order);
             $this->_worldPayPayment->updatePrimeroutingData($order->getPayment(), $this->_paymentState);
             if (!$isMultishipping) {
                 $this->_captureOrderIfAutoCaptureEnabled($order);

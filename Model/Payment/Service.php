@@ -203,6 +203,8 @@ class Service
 
     public function setGlobalPaymentByPaymentUpdate(UpdateInterface $paymentUpdate): void
     {
+        // Clear data left over from any previously processed order
+        $this->worldpayPayment->unsetData();
         $this->worldpayPayment->loadByWorldpayOrderId($paymentUpdate->getTargetOrderCode());
     }
 

@@ -50,16 +50,41 @@ class WorldPayPayment
     }
 
     /**
+     * Resolve the Magento order to work on
+     *
+     * Use the order passed by the caller. The injected $this->order is a shared instance that only held
+     * the right order because Order\Service used to load every order into it; it is kept only as a
+     * fallback for callers that don't pass an order yet.
+     *
+     * @param \Sapient\Worldpay\Model\Order|\Magento\Sales\Model\Order|null $order
+     * @return \Magento\Sales\Model\Order
+     */
+    private function resolveOrder($order)
+    {
+        if ($order instanceof \Sapient\Worldpay\Model\Order) {
+            return $order->getOrder();
+        }
+        if ($order instanceof \Magento\Sales\Model\Order) {
+            return $order;
+        }
+        return $this->order;
+    }
+
+    /**
      * Updating Risk gardian
      *
      * @param \Sapient\Worldpay\Model\Payment\StateInterface $paymentState
+     * @param \Sapient\Worldpay\Model\Order|\Magento\Sales\Model\Order|null $order Order being updated
      */
-    public function updateWorldpayPayment(\Sapient\Worldpay\Model\Payment\StateInterface $paymentState)
-    {
-        $isMultishipping = $this->worldpayHelper->isMultishippingOrder($this->order->getQuoteId());
+    public function updateWorldpayPayment(
+        \Sapient\Worldpay\Model\Payment\StateInterface $paymentState,
+        $order = null
+    ) {
+        $mageOrder = $this->resolveOrder($order);
+        $isMultishipping = $this->worldpayHelper->isMultishippingOrder($mageOrder->getQuoteId());
         $wpp = $this->worldpaypayment->create();
         if ($isMultishipping) {
-            $wpp = $wpp->loadByPaymentId($this->order->getIncrementId());
+            $wpp = $wpp->loadByPaymentId($mageOrder->getIncrementId());
         } else {
             $wpp = $wpp->loadByWorldpayOrderId($paymentState->getOrderCode());
         }
