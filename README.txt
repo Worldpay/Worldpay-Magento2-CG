@@ -1,6 +1,10 @@
 Latest releases for all supported version:
 
 For Magento 2.4.10
+Worldpay Plugin version: 2.4.10-alpha0127
+1. Magento 2.4.10 compatible
+2. PHP 8.4 & 8.5 compatibility
+
 Worldpay Plugin version: 2.4.10-alpha1226
 1. Magento 2.4.10 compatible
 2. PHP 8.4 & 8.5 compatibility
