@@ -48,14 +48,14 @@ class Cancelled extends \Sapient\Worldpay\Model\Payment\Update\Base implements U
                 if ($isRedirectOrder &&
                 $wpPaymentStatus == StateInterface::STATUS_SENT_FOR_AUTHORISATION) {
                     $order->cancel()->save();
-                    $this->_worldPayPayment->updateWorldPayPayment($this->_paymentState);
+                    $this->_worldPayPayment->updateWorldPayPayment($this->_paymentState, $order);
                     return;
                 }
             }
 
             $this->_assertValidPaymentStatusTransition($order, $this->_getAllowedPaymentStatuses());
             $order->cancel();
-            $this->_worldPayPayment->updateWorldPayPayment($this->_paymentState);
+            $this->_worldPayPayment->updateWorldPayPayment($this->_paymentState, $order);
         }
     }
     /**

@@ -45,7 +45,7 @@ class Error extends \Sapient\Worldpay\Model\Payment\Update\Base implements Updat
         if (!empty($order)) {
             $this->_assertValidPaymentStatusTransition($order, $this->_getAllowedPaymentStatuses());
             $order->cancel();
-            $this->_worldPayPayment->updateWorldPayPayment($this->_paymentState);
+            $this->_worldPayPayment->updateWorldPayPayment($this->_paymentState, $order);
             $worldpaypayment = $order->getWorldPayPayment();
             if ($worldpaypayment->getIsMultishippingOrder()) {
                 $this->multishippingHelper->cancelMultishippingOrders($order);

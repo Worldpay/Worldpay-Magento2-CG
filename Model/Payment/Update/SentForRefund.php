@@ -63,6 +63,6 @@ class SentForRefund extends \Sapient\Worldpay\Model\Payment\Update\Base implemen
             $amount = $this->_paymentState->getFullRefundAmount();
             $order->refundFull($amount, self::REFUND_COMMENT);
         }
-        $this->_worldPayPayment->updateWorldPayPayment($this->_paymentState);
+        $this->_worldPayPayment->updateWorldPayPayment($this->_paymentState, $order);
     }
 }

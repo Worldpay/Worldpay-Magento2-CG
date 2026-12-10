@@ -41,7 +41,7 @@ class Captured extends \Sapient\Worldpay\Model\Payment\Update\Base implements Up
             if (!$this->_worldPayPayment->getIsOrderOnDemand($payment)) {
                 $order->capture();
             }
-            $this->_worldPayPayment->updateWorldPayPayment($this->_paymentState);
+            $this->_worldPayPayment->updateWorldPayPayment($this->_paymentState, $order);
             $this->_worldPayPayment->updatePrimeroutingData($order->getPayment(), $this->_paymentState);
         }
     }

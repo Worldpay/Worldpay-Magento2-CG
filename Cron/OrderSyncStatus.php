@@ -68,7 +68,7 @@ class OrderSyncStatus
      * @var \Sapient\Worldpay\Model\Token\WorldpayToken
      */
     private $worldpaytoken;
-    
+
     /**
      * Constructor
      *
@@ -107,8 +107,17 @@ class OrderSyncStatus
         $orderIds = $this->getOrderIds();
         if (!empty($orderIds)) {
             foreach ($orderIds as $order) {
-                $this->_loadOrder($order['entity_id']);
-                $this->createSyncRequest();
+                try {
+                    $this->_loadOrder($order['entity_id']);
+                    $this->createSyncRequest();
+                } catch (\Throwable $e) {
+                    // Catch \Error/TypeError too, so one bad order cannot stop the whole batch
+                    $this->_logger->error(
+                        'Order sync failed for entity ' . $order['entity_id'] . ': ' . $e->getMessage()
+                    );
+                } finally {
+                    $this->resetState();
+                }
             }
         }
         return $this;
@@ -125,10 +134,10 @@ class OrderSyncStatus
         $timelimit = $this->worldpayhelper->getOrderSyncInterval();
         $maxDate = strtotime(date("Y-m-d H:i:s", strtotime($curdate)) . " -30 min");
         $cronMaxDate = date('Y-m-d H:i:s', $maxDate);
-        
+
         $minDate = strtotime(date("Y-m-d H:i:s", strtotime($curdate)) . " -$timelimit hour");
         $cronMinDate = date('Y-m-d H:i:s', $minDate);
-        
+
         $status = $this->worldpayhelper->getSyncOrderStatus();
         $orderStatus = explode(',', $status);
         $orders = $this->getOrderCollectionFactory()->create();
@@ -139,7 +148,7 @@ class OrderSyncStatus
         $orders->addFieldToFilter('main_table.created_at', ['gteq' => $cronMinDate]);
         $orders->join(['wp' => 'worldpay_payment'], 'wp.order_id=main_table.increment_id', '');
         $orders->join(['og' => 'sales_order_grid'], 'og.entity_id=main_table.entity_id', '');
-        
+
         $orderIds = $orders->getData();
         return $orderIds;
     }
@@ -237,5 +246,17 @@ class OrderSyncStatus
     private function _applyTokenUpdate()
     {
         $this->worldpaytoken->updateOrInsertToken($this->_tokenState, $this->_order->getPayment());
+    }
+    /**
+     * Clear per-order state so it can't leak into the next order
+     *
+     * @return void
+     */
+    private function resetState()
+    {
+        $this->_orderId = null;
+        $this->_order = null;
+        $this->_paymentUpdate = null;
+        $this->_tokenState = null;
     }
 }

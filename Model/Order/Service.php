@@ -4,157 +4,176 @@
  */
 namespace Sapient\Worldpay\Model\Order;
 
+use Magento\Checkout\Model\Session as CheckoutSession;
+use Magento\Framework\DB\TransactionFactory;
+use Magento\Sales\Api\CreditmemoRepositoryInterface;
+use Magento\Sales\Api\OrderManagementInterface;
+use Magento\Sales\Model\Order as MagentoOrder;
+use Magento\Sales\Api\Data\CreditmemoInterfaceFactory;
+use Magento\Sales\Model\Order\CreditmemoFactory;
+use Magento\Sales\Model\Order\Email\Sender\OrderSender;
+use Magento\Sales\Model\Order\InvoiceFactory;
+use Magento\Sales\Model\OrderFactory;
+use Magento\Sales\Model\Service\CreditmemoService;
+use Magento\Sales\Model\Service\InvoiceService;
+use Sapient\Worldpay\Model\Order as WorldpayOrder;
+use Sapient\Worldpay\Model\ResourceModel\Multishipping\Order\Collection as MultishippingOrderCollection;
+use Sapient\Worldpay\Model\WorldpaymentFactory;
+
 class Service
 {
 
     /**
-     * @var \Magento\Checkout\Model\Session
+     * @var CheckoutSession
      */
     protected $checkoutsession;
     /**
-     * @var \Magento\Sales\Model\Order
-     */
-    protected $mageorder;
-    /**
-     * @var \Magento\Sales\Model\Order\Email\Sender\OrderSender
+     * @var OrderSender
      */
     protected $emailsender;
     /**
-     * @var \Magento\Sales\Model\Service\InvoiceService
+     * @var InvoiceService
      */
     protected $_invoiceService;
     /**
-     * @var \Magento\Framework\DB\Transaction
-     */
-    protected $_transaction;
-    /**
-     * @var \Sapient\Worldpay\Model\Worldpayment
-     */
-    protected $worldpaypaymentmodel;
-    /**
-     * @var \Magento\Sales\Model\Order\CreditmemoFactory
+     * @var CreditmemoFactory
      */
     protected $creditmemoFactory;
     /**
-     * @var \Magento\Sales\Model\Order\Invoice
-     */
-    protected $Invoice;
-    /**
-     * @var \Magento\Sales\Model\Service\CreditmemoService
+     * @var CreditmemoService
      */
     protected $CreditmemoService;
     /**
-     * @var \Magento\Sales\Model\Order\Creditmemo
+     * Creates a fresh credit memo for every order wrapper, so a credit memo loaded for one order
+     * (and the order it caches) can't be reused for the next one
+     *
+     * @var CreditmemoInterfaceFactory
      */
-    protected $ordercreditmemo;
+    protected $creditmemoInterfaceFactory;
     /**
-     * @var \Magento\Sales\Api\CreditmemoRepositoryInterface
+     * @var CreditmemoRepositoryInterface
      */
     protected $creditmemoRepository;
     /**
-     * @var \Sapient\Worldpay\Model\ResourceModel\Multishipping\Order\Collection
+     * @var MultishippingOrderCollection
      */
     protected $multishippingOrderCollection;
     /**
-     * @var \Magento\Sales\Api\OrderManagementInterface
+     * @var OrderManagementInterface
      */
     protected $orderManagement;
     /**
+     * @var OrderFactory
+     */
+    protected $orderFactory;
+    /**
+     * @var WorldpaymentFactory
+     */
+    protected $worldpaymentFactory;
+    /**
+     * @var TransactionFactory
+     */
+    protected $transactionFactory;
+    /**
+     * @var InvoiceFactory
+     */
+    protected $invoiceFactory;
+
+    /**
      * Constructor
      *
-     * @param \Magento\Sales\Model\Order $mageOrder
-     * @param \Magento\Checkout\Model\Session $checkoutsession
-     * @param \Magento\Sales\Model\Order\Email\Sender\OrderSender $emailsender
-     * @param \Magento\Sales\Model\Service\InvoiceService $invoiceService
-     * @param \Magento\Framework\DB\Transaction $transaction
-     * @param \Sapient\Worldpay\Model\Worldpayment $worldpaypaymentmodel
-     * @param \Magento\Sales\Model\Order\CreditmemoFactory $creditmemoFactory
-     * @param \Magento\Sales\Model\Order\Invoice $Invoice
-     * @param \Magento\Sales\Model\Service\CreditmemoService $CreditmemoService
-     * @param \Magento\Sales\Model\Order\Creditmemo $creditmemo
-     * @param \Magento\Sales\Api\CreditmemoRepositoryInterface $creditmemoRepository
-     * @param \Sapient\Worldpay\Model\ResourceModel\Multishipping\Order\Collection $multishippingOrderCollection
-     * @param \Magento\Sales\Api\OrderManagementInterface $orderManagement
+     * Stateful models (order, Worldpay payment, transaction, invoice, credit memo) are injected as
+     * factories and created per order. Sharing one instance across orders leaks data between them
+     * and makes Magento throw "Set order for existing transactions not allowed".
+     *
+     * @param CheckoutSession $checkoutsession
+     * @param OrderSender $emailsender
+     * @param InvoiceService $invoiceService
+     * @param CreditmemoFactory $creditmemoFactory
+     * @param CreditmemoService $CreditmemoService
+     * @param CreditmemoInterfaceFactory $creditmemoInterfaceFactory
+     * @param CreditmemoRepositoryInterface $creditmemoRepository
+     * @param MultishippingOrderCollection $multishippingOrderCollection
+     * @param OrderManagementInterface $orderManagement
+     * @param OrderFactory $orderFactory
+     * @param WorldpaymentFactory $worldpaymentFactory
+     * @param TransactionFactory $transactionFactory
+     * @param InvoiceFactory $invoiceFactory
      */
     public function __construct(
-        \Magento\Sales\Model\Order $mageOrder,
-        \Magento\Checkout\Model\Session $checkoutsession,
-        \Magento\Sales\Model\Order\Email\Sender\OrderSender $emailsender,
-        \Magento\Sales\Model\Service\InvoiceService $invoiceService,
-        \Magento\Framework\DB\Transaction $transaction,
-        \Sapient\Worldpay\Model\Worldpayment $worldpaypaymentmodel,
-        \Magento\Sales\Model\Order\CreditmemoFactory $creditmemoFactory,
-        \Magento\Sales\Model\Order\Invoice $Invoice,
-        \Magento\Sales\Model\Service\CreditmemoService $CreditmemoService,
-        \Magento\Sales\Model\Order\Creditmemo $creditmemo,
-        \Magento\Sales\Api\CreditmemoRepositoryInterface $creditmemoRepository,
-        \Sapient\Worldpay\Model\ResourceModel\Multishipping\Order\Collection $multishippingOrderCollection,
-        \Magento\Sales\Api\OrderManagementInterface $orderManagement
+        CheckoutSession $checkoutsession,
+        OrderSender $emailsender,
+        InvoiceService $invoiceService,
+        CreditmemoFactory $creditmemoFactory,
+        CreditmemoService $CreditmemoService,
+        CreditmemoInterfaceFactory $creditmemoInterfaceFactory,
+        CreditmemoRepositoryInterface $creditmemoRepository,
+        MultishippingOrderCollection $multishippingOrderCollection,
+        OrderManagementInterface $orderManagement,
+        OrderFactory $orderFactory,
+        WorldpaymentFactory $worldpaymentFactory,
+        TransactionFactory $transactionFactory,
+        InvoiceFactory $invoiceFactory
     ) {
-
         $this->checkoutsession = $checkoutsession;
-        $this->mageorder = $mageOrder;
         $this->emailsender = $emailsender;
         $this->_invoiceService = $invoiceService;
-        $this->_transaction = $transaction;
-        $this->worldpaypaymentmodel = $worldpaypaymentmodel;
         $this->creditmemoFactory = $creditmemoFactory;
-        $this->Invoice = $Invoice;
         $this->CreditmemoService = $CreditmemoService;
-        $this->ordercreditmemo = $creditmemo;
+        $this->creditmemoInterfaceFactory = $creditmemoInterfaceFactory;
         $this->creditmemoRepository = $creditmemoRepository;
         $this->multishippingOrderCollection = $multishippingOrderCollection;
         $this->orderManagement = $orderManagement;
+        $this->orderFactory = $orderFactory;
+        $this->worldpaymentFactory = $worldpaymentFactory;
+        $this->transactionFactory = $transactionFactory;
+        $this->invoiceFactory = $invoiceFactory;
     }
 
     /**
      * Get Order By Id
      *
      * @param int $orderId
-     * @return \Sapient\Worldpay\Model\Order
+     * @return WorldpayOrder
      */
     public function getById($orderId)
     {
-
-         return new \Sapient\Worldpay\Model\Order(
-             [
-                'order' => $this->mageorder->load($orderId)
-             ],
-             $this->_invoiceService,
-             $this->_transaction,
-             $this->worldpaypaymentmodel,
-             $this->creditmemoFactory,
-             $this->Invoice,
-             $this->CreditmemoService,
-             $this->ordercreditmemo,
-             $this->creditmemoRepository,
-             $this->orderManagement
-         );
+        $order = $this->orderFactory->create()->load($orderId);
+        return $this->buildOrder($order);
     }
 
-   /**
-    * Get Order By incremented Id
-    *
-    * @param string $incrementId
-    * @return \Sapient\Worldpay\Model\Order
-    */
-    public function getByIncrementId($incrementId)
+    /**
+     * Build Worldpay order wrapper with fresh dependencies
+     *
+     * @param MagentoOrder $order
+     * @return WorldpayOrder
+     */
+    private function buildOrder($order)
     {
-
-        return new \Sapient\Worldpay\Model\Order(
-            [
-                'order' => $this->mageorder->loadByIncrementId($incrementId)
-            ],
+        return new WorldpayOrder(
+            ['order' => $order],
             $this->_invoiceService,
-            $this->_transaction,
-            $this->worldpaypaymentmodel,
+            $this->transactionFactory->create(),
+            $this->worldpaymentFactory->create(),
             $this->creditmemoFactory,
-            $this->Invoice,
+            $this->invoiceFactory->create(),
             $this->CreditmemoService,
-            $this->ordercreditmemo,
+            $this->creditmemoInterfaceFactory->create(),
             $this->creditmemoRepository,
             $this->orderManagement
         );
+    }
+
+    /**
+     * Get Order By incremented Id
+     *
+     * @param string $incrementId
+     * @return WorldpayOrder
+     */
+    public function getByIncrementId($incrementId)
+    {
+        $order = $this->orderFactory->create()->loadByIncrementId($incrementId);
+        return $this->buildOrder($order);
     }
 
     /**
@@ -189,7 +208,7 @@ class Service
     /**
      * Get Authorised Order
      *
-     * @return Increament Id
+     * @return WorldpayOrder|false
      */
     public function getAuthorisedOrder()
     {
