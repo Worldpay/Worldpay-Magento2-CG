@@ -61,7 +61,7 @@ class Worldpayment extends \Magento\Framework\Model\AbstractModel
             return null;
         }
         $id = $this->getResource()->loadByPaymentId($orderId);
-        return $this->load($id);
+        return $this->loadOrReset($id);
     }
 
     /**
@@ -76,6 +76,27 @@ class Worldpayment extends \Magento\Framework\Model\AbstractModel
             return;
         }
         $id = $this->getResource()->loadByWorldpayOrderId($order_id);
+        return $this->loadOrReset($id);
+    }
+
+    /**
+     * Load by id, or clear the model when no row was found
+     *
+     * The resource lookups return false when nothing matches, and load(false) keeps whatever data the
+     * model already held. This model is injected as a shared instance in several classes, so without
+     * the reset a lookup for one order could return the previous order's Worldpay payment.
+     *
+     * @param int|string|false $id
+     * @return $this
+     */
+    private function loadOrReset($id)
+    {
+        if (!$id) {
+            $this->unsetData();
+            $this->setOrigData();
+            $this->setHasDataChanges(false);
+            return $this;
+        }
         return $this->load($id);
     }
 
