@@ -3,7 +3,7 @@
    "description":"Sapient WorldPay Payment Module",
    "type":"magento2-module",
    "require":{},
-   "version": "2.4.9-p01226",
+   "version": "2.4.9-p00127",
    "license":"proprietary",
    "autoload":{
       "files":[
