@@ -42,7 +42,7 @@ class Defaultupdate extends \Sapient\Worldpay\Model\Payment\Update\Base implemen
     public function apply($payment, $order = null)
     {
         if (!empty($order)) {
-            $this->_worldPayPayment->updateWorldPayPayment($this->_paymentState);
+            $this->_worldPayPayment->updateWorldPayPayment($this->_paymentState, $order);
             $worldpaypayment = $order->getWorldPayPayment();
             if ($worldpaypayment->getIsMultishippingOrder()) {
                 $this->multishippingHelper->defaultUpdateMultishippingOrders($order);
