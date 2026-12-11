@@ -4,6 +4,7 @@ For Magento 2.4.8
 Worldpay Plugin version: 2.4.8-p50127
 1. Magento 2.4.8-p5 compatible
 2. PHP 8.4 & 8.3 compatibility
+3. Security updates
 
 Worldpay Plugin version: 2.4.8-p51226
 1. Magento 2.4.8-p5 compatible
